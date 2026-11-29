@@ -1,7 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import CommandBar from '../components/CommandBar';
 import GlassCard from '../components/GlassCard';
-import { fetchBatchPredictions, fetchPredictionLedger } from '../services/api';
+import PortfolioRiskCard from '../components/PortfolioRiskCard';
+import {
+  fetchBatchPredictions,
+  fetchPredictionLedger,
+  fetchPortfolioRisk,
+  reconcilePredictionLedger,
+} from '../services/api';
 
 const QUICK_TICKERS = ['NVDA', 'AAPL', 'RELIANCE.NS', 'MSFT', 'TSLA', 'TCS.NS'];
 
@@ -10,12 +16,18 @@ export default function TerminalPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  // Multi-Asset Portfolio Risk State
+  const [portfolioRiskData, setPortfolioRiskData] = useState(null);
+  const [portfolioRiskLoading, setPortfolioRiskLoading] = useState(false);
+
   // Verified Prediction Ledger State
   const [ledgerData, setLedgerData] = useState(null);
   const [ledgerLoading, setLedgerLoading] = useState(false);
   const [showLedger, setShowLedger] = useState(false);
   const [ledgerFilter, setLedgerFilter] = useState('ALL'); // 'ALL' | 'WIN' | 'LOSS' | 'PENDING'
   const [ledgerSearch, setLedgerSearch] = useState('');
+  const [isReconciling, setIsReconciling] = useState(false);
+  const [reconcileMessage, setReconcileMessage] = useState(null);
 
   const loadLedger = async () => {
     try {
@@ -36,12 +48,28 @@ export default function TerminalPage() {
   const handleSearch = async (tickers) => {
     setIsLoading(true);
     setError(null);
+    setPortfolioRiskData(null);
+
     try {
       const data = await fetchBatchPredictions(tickers);
       if (data && data.length > 0) {
         setResults(data);
         // Refresh ledger after new prediction is logged
         loadLedger();
+
+        // If >= 2 valid predictions returned, trigger portfolio risk analysis
+        const validTickers = data.filter((d) => !d.error && d.ticker).map((d) => d.ticker);
+        if (validTickers.length >= 2) {
+          setPortfolioRiskLoading(true);
+          try {
+            const riskRes = await fetchPortfolioRisk(validTickers);
+            setPortfolioRiskData(riskRes);
+          } catch (riskErr) {
+            console.warn('Portfolio risk calculation error:', riskErr);
+          } finally {
+            setPortfolioRiskLoading(false);
+          }
+        }
       } else {
         setResults([]);
         setError('No predictions returned for the entered tickers.');
@@ -56,6 +84,27 @@ export default function TerminalPage() {
 
   const handleQuickSelect = (ticker) => {
     handleSearch([ticker]);
+  };
+
+  // Reconcile pending predictions against latest market closes
+  const handleReconcile = async () => {
+    try {
+      setIsReconciling(true);
+      setReconcileMessage(null);
+      const res = await reconcilePredictionLedger();
+      const count = res?.reconciled_count || 0;
+      setReconcileMessage(
+        count > 0
+          ? `Successfully reconciled ${count} pending prediction${count > 1 ? 's' : ''}!`
+          : 'All predictions are up to date. No pending candles to reconcile.'
+      );
+      await loadLedger();
+    } catch (err) {
+      setReconcileMessage('Reconciliation failed. Upstream market data unavailable.');
+    } finally {
+      setIsReconciling(false);
+      setTimeout(() => setReconcileMessage(null), 6000);
+    }
   };
 
   // Filtered ledger rows based on tab and search
@@ -165,7 +214,12 @@ export default function TerminalPage() {
         </div>
       )}
 
-      {/* Cards Grid */}
+      {/* Multi-Asset Portfolio Risk & Correlation Card */}
+      {(portfolioRiskLoading || portfolioRiskData) && (
+        <PortfolioRiskCard riskData={portfolioRiskData} isLoading={portfolioRiskLoading} />
+      )}
+
+      {/* Individual Asset Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {results.map((item, index) => (
           <GlassCard key={item.ticker || index} {...item} />
@@ -219,7 +273,7 @@ export default function TerminalPage() {
             )}
           </div>
 
-          {/* Action Row: Expand/Collapse & CSV Export */}
+          {/* Action Row: Expand/Collapse, Reconcile & CSV Export */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <button
               onClick={() => setShowLedger(!showLedger)}
@@ -228,18 +282,37 @@ export default function TerminalPage() {
               <span>{showLedger ? '▲ Collapse Historical Ledger Table' : '▼ Expand Full Historical Ledger Table'}</span>
             </button>
 
-            {ledgerData?.ledger && ledgerData.ledger.length > 0 && (
+            <div className="flex items-center gap-2.5">
               <button
-                onClick={handleExportCSV}
-                className="px-3 py-1.5 rounded-lg text-xs font-mono bg-zinc-900 border border-zinc-700/60 hover:border-zinc-500 text-zinc-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer"
+                onClick={handleReconcile}
+                disabled={isReconciling}
+                className="px-3 py-1.5 rounded-lg text-xs font-mono bg-emerald-950/40 border border-emerald-700/50 hover:border-emerald-500 text-emerald-300 hover:text-emerald-200 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                <svg className={`w-3.5 h-3.5 ${isReconciling ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
-                <span>Export CSV Audit Trail</span>
+                <span>{isReconciling ? 'Reconciling...' : 'Reconcile Realized Outcomes'}</span>
               </button>
-            )}
+
+              {ledgerData?.ledger && ledgerData.ledger.length > 0 && (
+                <button
+                  onClick={handleExportCSV}
+                  className="px-3 py-1.5 rounded-lg text-xs font-mono bg-zinc-900 border border-zinc-700/60 hover:border-zinc-500 text-zinc-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  <span>Export CSV</span>
+                </button>
+              )}
+            </div>
           </div>
+
+          {reconcileMessage && (
+            <div className="text-xs font-mono p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-800/40 text-emerald-300 animate-fadeIn">
+              {reconcileMessage}
+            </div>
+          )}
 
           {/* Ledger Table & Controls */}
           {showLedger && ledgerData?.ledger && (

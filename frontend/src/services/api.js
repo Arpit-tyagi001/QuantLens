@@ -132,3 +132,40 @@ export async function searchSuggestions(query = "") {
     return [];
   }
 }
+
+/**
+ * Computes portfolio cross-correlation, annualized volatilities, and risk-parity weights.
+ * @param {string[]} tickers
+ * @returns {Promise<Object>}
+ */
+export async function fetchPortfolioRisk(tickers) {
+  const response = await fetch(`${API_BASE_URL}/portfolio/risk`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ tickers }),
+  });
+  if (!response.ok) {
+    let message = `Portfolio API error: ${response.status}`;
+    try {
+      const err = await response.json();
+      if (err?.detail) message = err.detail;
+    } catch {}
+    throw new Error(message);
+  }
+  return await response.json();
+}
+
+/**
+ * Reconciles pending prediction records against finalized market closes.
+ * @returns {Promise<Object>}
+ */
+export async function reconcilePredictionLedger() {
+  const response = await fetch(`${API_BASE_URL}/predict/ledger/reconcile`, {
+    method: "POST",
+  });
+  if (!response.ok) {
+    throw new Error(`Reconcile API error: ${response.status}`);
+  }
+  return await response.json();
+}
+
