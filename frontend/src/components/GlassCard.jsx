@@ -1,4 +1,40 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+
+function computeRSI(candles, period = 14) {
+  if (!candles || candles.length < period + 1) return [];
+  const changes = [];
+  for (let i = 1; i < candles.length; i++) {
+    changes.push(candles[i].close - candles[i - 1].close);
+  }
+
+  let gains = 0;
+  let losses = 0;
+  for (let i = 0; i < period; i++) {
+    if (changes[i] >= 0) gains += changes[i];
+    else losses += Math.abs(changes[i]);
+  }
+  let avgGain = gains / period;
+  let avgLoss = losses / period;
+
+  const rsiValues = new Array(period).fill(null);
+  let rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
+  let firstRSI = avgLoss === 0 ? 100 : 100 - (100 / (1 + rs));
+  rsiValues.push(firstRSI);
+
+  for (let i = period; i < changes.length; i++) {
+    const change = changes[i];
+    const gain = change >= 0 ? change : 0;
+    const loss = change < 0 ? Math.abs(change) : 0;
+
+    avgGain = (avgGain * (period - 1) + gain) / period;
+    avgLoss = (avgLoss * (period - 1) + loss) / period;
+
+    rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
+    const currentRSI = avgLoss === 0 ? 100 : 100 - (100 / (1 + rs));
+    rsiValues.push(currentRSI);
+  }
+  return rsiValues;
+}
 
 export default function GlassCard({
   ticker,
@@ -12,6 +48,8 @@ export default function GlassCard({
 }) {
   const [showChart, setShowChart] = useState(false);
   const [hoveredCandleIndex, setHoveredCandleIndex] = useState(null);
+  const [timeframe, setTimeframe] = useState(45); // 15 | 30 | 45
+  const [showRSI, setShowRSI] = useState(false);
 
   // 1. ERROR STATE
   if (error) {
@@ -63,13 +101,18 @@ export default function GlassCard({
   // Currency symbol helper
   const currencySymbol = ticker && ticker.endsWith('.NS') ? '₹' : '$';
 
+  // Dynamic Timeframe Slicing
+  const allCandles = history_candles && history_candles.length > 0 ? history_candles : [];
+  const validCandles = useMemo(() => {
+    return allCandles.slice(-timeframe);
+  }, [allCandles, timeframe]);
+
   // Candlestick SVG coordinates calculation
   const chartHeight = 115;
   const chartWidth = 320;
   const paddingY = 12;
   const paddingX = 8;
 
-  const validCandles = history_candles && history_candles.length > 0 ? history_candles : [];
   const prices = validCandles.map((c) => c.close);
   const minPrice = prices.length ? Math.min(...validCandles.map((c) => c.low || c.close)) : 0;
   const maxPrice = prices.length ? Math.max(...validCandles.map((c) => c.high || c.close)) : 100;
@@ -97,6 +140,20 @@ export default function GlassCard({
     })
     .filter(Boolean);
   const sma50Path = sma50Points.length > 1 ? `M ${sma50Points.join(' L ')}` : '';
+
+  // RSI(14) Calculations
+  const rsiSeries = useMemo(() => computeRSI(validCandles, 14), [validCandles]);
+  const latestRSI = rsiSeries.length > 0 ? rsiSeries[rsiSeries.length - 1] : null;
+
+  const rsiHeight = 45;
+  const getRSIY = (val) => rsiHeight - 5 - (val / 100) * (rsiHeight - 10);
+  const rsiPoints = rsiSeries
+    .map((val, i) => {
+      if (val === null || isNaN(val)) return null;
+      return `${getX(i)},${getRSIY(val)}`;
+    })
+    .filter(Boolean);
+  const rsiPath = rsiPoints.length > 1 ? `M ${rsiPoints.join(' L ')}` : '';
 
   // Active inspected candle for HUD
   const activeCandle =
@@ -205,19 +262,51 @@ export default function GlassCard({
         </div>
       )}
 
-      {/* Expandable Chart View with Interactive Candlestick HUD */}
-      {validCandles.length > 0 && (
+      {/* Expandable Chart View with Multi-Timeframe & RSI Diagnostic HUD */}
+      {allCandles.length > 0 && (
         <div className="mt-auto pt-3 border-t border-white/[0.04]">
           <button
             onClick={() => setShowChart(!showChart)}
             className="w-full flex items-center justify-between text-[11px] font-mono text-zinc-400 hover:text-zinc-200 py-1 transition-colors cursor-pointer"
           >
-            <span>{showChart ? 'Hide 45-Day Technical Chart' : 'Inspect 45-Day Technical Chart'}</span>
+            <span>{showChart ? 'Hide Technical Diagnostics Chart' : 'Inspect Technical Diagnostics Chart'}</span>
             <span className="text-zinc-500 text-xs">{showChart ? '▲' : '▼'}</span>
           </button>
 
           {showChart && (
-            <div className="mt-3 p-3 rounded-xl bg-black/60 border border-white/5 space-y-2.5 animate-fadeIn">
+            <div className="mt-3 p-3 rounded-xl bg-black/60 border border-white/5 space-y-3 animate-fadeIn">
+              {/* Header: Timeframe Pills & RSI Toggle */}
+              <div className="flex items-center justify-between text-[10px] font-mono">
+                {/* Timeframe Selector */}
+                <div className="flex items-center gap-1 bg-zinc-900 p-0.5 rounded-md border border-white/5">
+                  {[15, 30, 45].map((tf) => (
+                    <button
+                      key={tf}
+                      onClick={() => setTimeframe(tf)}
+                      className={`px-2 py-0.5 rounded transition-colors ${
+                        timeframe === tf
+                          ? 'bg-zinc-700 text-white font-bold'
+                          : 'text-zinc-500 hover:text-zinc-300'
+                      }`}
+                    >
+                      {tf}D
+                    </button>
+                  ))}
+                </div>
+
+                {/* RSI Toggle */}
+                <button
+                  onClick={() => setShowRSI(!showRSI)}
+                  className={`px-2 py-0.5 rounded border transition-colors ${
+                    showRSI
+                      ? 'bg-purple-950/50 text-purple-300 border-purple-700/50'
+                      : 'bg-zinc-900 text-zinc-500 border-white/5 hover:text-zinc-300'
+                  }`}
+                >
+                  {showRSI ? 'Hide RSI (14)' : 'Show RSI (14)'}
+                </button>
+              </div>
+
               {/* Legend & Price Range */}
               <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400">
                 <div className="flex items-center gap-3">
@@ -292,7 +381,6 @@ export default function GlassCard({
                         onMouseEnter={() => setHoveredCandleIndex(i)}
                         className="cursor-pointer"
                       >
-                        {/* Transparent hit target for hover */}
                         <rect
                           x={x - 4}
                           y={0}
@@ -300,7 +388,6 @@ export default function GlassCard({
                           height={chartHeight}
                           fill="transparent"
                         />
-                        {/* Wick */}
                         <line
                           x1={x}
                           y1={highY}
@@ -310,7 +397,6 @@ export default function GlassCard({
                           strokeWidth={isHovered ? '1.5' : '1'}
                           opacity={isHovered ? '1' : '0.6'}
                         />
-                        {/* Body */}
                         <rect
                           x={x - 2}
                           y={bodyTop}
@@ -335,6 +421,36 @@ export default function GlassCard({
                   )}
                 </svg>
               </div>
+
+              {/* Expandable RSI Sub-Chart Panel */}
+              {showRSI && (
+                <div className="pt-2 border-t border-white/5 space-y-1.5 animate-fadeIn">
+                  <div className="flex items-center justify-between text-[10px] font-mono">
+                    <span className="text-purple-400 font-semibold">RSI (14) Relative Strength</span>
+                    {latestRSI !== null && (
+                      <span className={latestRSI >= 70 ? 'text-rose-400 font-bold' : latestRSI <= 30 ? 'text-emerald-400 font-bold' : 'text-zinc-300'}>
+                        {latestRSI.toFixed(1)} {latestRSI >= 70 ? '• Overbought' : latestRSI <= 30 ? '• Oversold' : '• Neutral'}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="w-full overflow-hidden">
+                    <svg viewBox={`0 0 ${chartWidth} ${rsiHeight}`} className="w-full h-12 bg-black/40 rounded-lg p-1">
+                      {/* Overbought threshold (70) */}
+                      <line x1={0} y1={getRSIY(70)} x2={chartWidth} y2={getRSIY(70)} stroke="rgba(244,63,94,0.4)" strokeDasharray="2,2" />
+                      {/* Midline (50) */}
+                      <line x1={0} y1={getRSIY(50)} x2={chartWidth} y2={getRSIY(50)} stroke="rgba(255,255,255,0.08)" strokeDasharray="1,2" />
+                      {/* Oversold threshold (30) */}
+                      <line x1={0} y1={getRSIY(30)} x2={chartWidth} y2={getRSIY(30)} stroke="rgba(16,185,129,0.4)" strokeDasharray="2,2" />
+
+                      {/* RSI Path */}
+                      {rsiPath && (
+                        <path d={rsiPath} fill="none" stroke="#c084fc" strokeWidth="1.5" />
+                      )}
+                    </svg>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
