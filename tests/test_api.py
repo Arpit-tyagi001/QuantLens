@@ -164,3 +164,11 @@ def test_predict_search_suggestions():
     assert "RELIANCE.NS" in rel_symbols
 
 
+def test_prediction_ledger_reconcile_endpoint():
+    resp = client.post("/predict/ledger/reconcile")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "reconciled_count" in data
+
+
+

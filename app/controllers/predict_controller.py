@@ -21,3 +21,8 @@ def handle_batch_predict(request):
 
 def handle_get_ledger():
     return predict_service.get_prediction_ledger()
+
+
+def handle_reconcile_ledger():
+    return predict_service.reconcile_ledger()
+

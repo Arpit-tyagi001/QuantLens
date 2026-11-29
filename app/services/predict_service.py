@@ -93,3 +93,9 @@ def predict_batch(tickers: list[str]) -> list[dict]:
 def get_prediction_ledger() -> dict:
     """Returns verified historical prediction ledger and rolling win rate."""
     return db_repository.get_prediction_ledger(limit=30)
+
+
+def reconcile_ledger() -> dict:
+    """Reconciles pending prediction records against subsequent market closes."""
+    return db_repository.reconcile_pending_predictions()
+

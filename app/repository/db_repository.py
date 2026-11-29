@@ -248,5 +248,84 @@ def get_prediction_ledger(limit: int = 25) -> Dict[str, Any]:
             conn.close()
 
 
+def reconcile_pending_predictions() -> Dict[str, Any]:
+    """
+    Evaluates pending directional forecasts by comparing entry close against
+    subsequent finalized daily close prices, updating the database record to WIN or LOSS.
+    """
+    with _db_lock:
+        conn = get_db_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute("""
+            SELECT id, date, ticker, direction, close_at_pred
+            FROM prediction_ledger
+            WHERE outcome = 'PENDING'
+            """)
+            pending_rows = cursor.fetchall()
+        finally:
+            conn.close()
+
+    if not pending_rows:
+        return {"reconciled_count": 0, "message": "No pending predictions to reconcile."}
+
+    reconciled_count = 0
+    updates = []
+
+    for row in pending_rows:
+        p_id = row["id"]
+        p_date = row["date"]
+        ticker = row["ticker"]
+        direction = row["direction"]
+        entry_close = row["close_at_pred"]
+
+        if not entry_close or entry_close <= 0:
+            continue
+
+        try:
+            candles = fetch_candles_with_cache(ticker, period="3mo")
+            if candles.empty:
+                continue
+
+            # Find candles that closed strictly after the prediction date
+            subsequent = candles[candles.index.strftime("%Y-%m-%d") > p_date]
+            if subsequent.empty:
+                continue
+
+            next_close = float(subsequent.iloc[0]["Close"])
+            ret = (next_close - entry_close) / entry_close
+
+            if direction == "Up":
+                outcome = "WIN" if ret > 0 else "LOSS"
+            elif direction == "Down":
+                outcome = "WIN" if ret < 0 else "LOSS"
+            else:
+                outcome = "HOLD"
+
+            updates.append((round(next_close, 2), round(ret, 4), outcome, p_id))
+            reconciled_count += 1
+        except Exception as e:
+            logger.warning(f"Reconciliation error for ledger id {p_id} ({ticker}): {e}")
+
+    if updates:
+        with _db_lock:
+            conn = get_db_connection()
+            try:
+                cursor = conn.cursor()
+                cursor.executemany("""
+                UPDATE prediction_ledger
+                SET next_close = ?, actual_return = ?, outcome = ?
+                WHERE id = ?
+                """, updates)
+                conn.commit()
+            finally:
+                conn.close()
+
+    return {
+        "reconciled_count": reconciled_count,
+        "pending_remaining": len(pending_rows) - reconciled_count,
+    }
+
+
 # Initialize database tables on import
 init_db()

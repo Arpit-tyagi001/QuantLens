@@ -56,3 +56,13 @@ def get_prediction_ledger_endpoint():
     except Exception as e:
         logger.exception("Failed to fetch prediction ledger")
         raise HTTPException(status_code=500, detail="Failed to fetch prediction ledger.")
+
+
+@router.post("/predict/ledger/reconcile")
+def reconcile_prediction_ledger_endpoint():
+    try:
+        return predict_controller.handle_reconcile_ledger()
+    except Exception as e:
+        logger.exception("Failed to reconcile prediction ledger")
+        raise HTTPException(status_code=500, detail="Failed to reconcile prediction ledger.")
+
