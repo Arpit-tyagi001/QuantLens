@@ -5,7 +5,7 @@ from collections import defaultdict
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from app.routes import predict_routes, commodity_routes, ipo_routes
+from app.routes import predict_routes, commodity_routes, ipo_routes, portfolio_routes
 
 app = FastAPI(title="QuantLens API")
 
@@ -64,6 +64,7 @@ async def rate_limit_middleware(request: Request, call_next):
 app.include_router(predict_routes.router)
 app.include_router(commodity_routes.router)
 app.include_router(ipo_routes.router)
+app.include_router(portfolio_routes.router)
 
 
 @app.get("/")
