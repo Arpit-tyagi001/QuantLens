@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import CommodityTicker from '../components/CommodityTicker';
+import FAQSection from '../components/FAQSection';
 
 export default function LandingPage({ onNavigate }) {
   // 3D Tilt Card State
@@ -13,8 +14,8 @@ export default function LandingPage({ onNavigate }) {
     const x = e.clientX - rect.left - rect.width / 2;
     const y = e.clientY - rect.top - rect.height / 2;
     setTilt({
-      x: (-y / rect.height) * 18,
-      y: (x / rect.width) * 18,
+      x: (-y / rect.height) * 16,
+      y: (x / rect.width) * 16,
     });
   };
 
@@ -23,32 +24,41 @@ export default function LandingPage({ onNavigate }) {
     setIsHovered(false);
   };
 
+  const scrollToFaq = () => {
+    const el = document.getElementById('faq-section');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
   return (
-    <div className="space-y-16 animate-fadeIn pb-12">
-      {/* 1. HERO SECTION WITH 3D DEPTH */}
+    <div className="space-y-20 animate-fadeIn pb-16">
+      {/* 1. HERO SECTION WITH SPATIAL AMBIENCE */}
       <section className="relative flex flex-col items-center text-center pt-4 sm:pt-8">
-        {/* Subtle Ambient Spatial Glows */}
-        <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-96 h-96 bg-emerald-500/10 rounded-full blur-[120px] pointer-events-none"></div>
-        <div className="absolute top-20 left-1/4 w-72 h-72 bg-cyan-500/10 rounded-full blur-[100px] pointer-events-none"></div>
+        {/* Ambient Spatial Lighting Glows */}
+        <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-[28rem] h-[28rem] bg-emerald-500/10 rounded-full blur-[140px] pointer-events-none"></div>
+        <div className="absolute top-28 left-1/4 w-80 h-80 bg-cyan-500/10 rounded-full blur-[120px] pointer-events-none"></div>
+        <div className="absolute top-28 right-1/4 w-80 h-80 bg-purple-500/10 rounded-full blur-[120px] pointer-events-none"></div>
 
         {/* Live Engine Status Badge */}
-        <div className="inline-flex items-center gap-2 mb-6 px-3.5 py-1.5 rounded-full bg-white/[0.03] border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)] backdrop-blur-md">
+        <div className="inline-flex items-center gap-2 mb-6 px-4 py-1.5 rounded-full bg-white/[0.03] border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)] backdrop-blur-md">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
           </span>
           <span className="text-[11px] font-mono text-zinc-300 uppercase tracking-widest">
-            Institutional Engine Online • ML & Macro Valuation
+            Institutional Engine Online • ML &amp; Modern Portfolio Theory
           </span>
         </div>
 
-        {/* Headline Lockup with SVG Emblem Blend */}
-        <div className="flex items-center justify-center gap-3 mb-3">
-          <img
-            src="/quantlens_favicon.svg"
-            alt="QuantLens Emblem"
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-contain drop-shadow-[0_0_25px_rgba(16,185,129,0.4)] animate-pulse"
-          />
+        {/* Headline Lockup with Glowing Brand Icon */}
+        <div className="flex items-center justify-center gap-3.5 mb-4">
+          <div className="relative group">
+            <div className="absolute -inset-1 bg-gradient-to-r from-emerald-500 to-cyan-500 rounded-2xl blur-lg opacity-40 group-hover:opacity-75 transition duration-500"></div>
+            <img
+              src="/quantlens_favicon.svg"
+              alt="QuantLens Emblem"
+              className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-contain drop-shadow-[0_0_30px_rgba(16,185,129,0.5)] transform hover:scale-105 transition-transform"
+            />
+          </div>
           <h1 className="text-5xl sm:text-7xl font-extrabold tracking-tight">
             <span className="text-transparent bg-clip-text bg-gradient-to-b from-white via-zinc-100 to-zinc-500">
               Quant
@@ -59,15 +69,35 @@ export default function LandingPage({ onNavigate }) {
           </h1>
         </div>
 
-        <p className="text-base sm:text-lg text-zinc-400 font-light tracking-wide max-w-2xl mx-auto leading-relaxed mb-8">
-          Walk-forward calibrated machine learning algorithms, live precious metals spot arbitrage, and quantitative IPO listing gain analytics.
+        <p className="text-base sm:text-lg text-zinc-400 font-light tracking-wide max-w-2xl mx-auto leading-relaxed mb-6">
+          Walk-forward calibrated machine learning, cross-asset Pearson correlation matrices, live bullion customs arbitrage, and algorithmic IPO listing gain valuation.
         </p>
 
+        {/* Quick Institutional Stat Strip */}
+        <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-mono text-zinc-400 mb-8">
+          <div className="px-3 py-1 rounded-lg bg-black/40 border border-white/5 flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span>8,700+ Regime Samples</span>
+          </div>
+          <div className="px-3 py-1 rounded-lg bg-black/40 border border-white/5 flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+            <span>Risk-Parity Allocation</span>
+          </div>
+          <div className="px-3 py-1 rounded-lg bg-black/40 border border-white/5 flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
+            <span>Verified SQLite Ledger</span>
+          </div>
+          <div className="px-3 py-1 rounded-lg bg-black/40 border border-white/5 flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            <span>Statutory Bullion Tariffs</span>
+          </div>
+        </div>
+
         {/* Primary Call-to-Action Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-4 mb-14 z-20">
+        <div className="flex flex-wrap items-center justify-center gap-3.5 mb-14 z-20">
           <button
             onClick={() => onNavigate('terminal')}
-            className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-black font-bold text-sm tracking-wide shadow-[0_0_25px_rgba(16,185,129,0.35)] hover:shadow-[0_0_35px_rgba(16,185,129,0.55)] hover:scale-105 transition-all duration-300 flex items-center gap-2 cursor-pointer"
+            className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-black font-bold text-sm tracking-wide shadow-[0_0_25px_rgba(16,185,129,0.35)] hover:shadow-[0_0_35px_rgba(16,185,129,0.55)] hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-2 cursor-pointer"
           >
             <span>Launch Stock Terminal</span>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -77,7 +107,7 @@ export default function LandingPage({ onNavigate }) {
 
           <button
             onClick={() => onNavigate('ipo')}
-            className="px-6 py-3.5 rounded-xl bg-black/40 border border-emerald-500/30 text-emerald-300 hover:text-white hover:border-emerald-500/60 font-semibold text-sm tracking-wide backdrop-blur-md shadow-lg hover:shadow-[0_0_20px_rgba(16,185,129,0.2)] hover:scale-105 transition-all duration-300 flex items-center gap-2 cursor-pointer"
+            className="px-5 py-3.5 rounded-xl bg-black/40 border border-emerald-500/30 text-emerald-300 hover:text-white hover:border-emerald-500/60 font-semibold text-sm tracking-wide backdrop-blur-md shadow-lg hover:shadow-[0_0_20px_rgba(16,185,129,0.2)] hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-2 cursor-pointer"
           >
             <span>IPO Intelligence Suite</span>
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
@@ -85,9 +115,16 @@ export default function LandingPage({ onNavigate }) {
 
           <button
             onClick={() => onNavigate('commodities')}
-            className="px-5 py-3.5 rounded-xl bg-black/40 border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 font-medium text-sm tracking-wide backdrop-blur-md hover:scale-105 transition-all duration-300 flex items-center gap-2 cursor-pointer"
+            className="px-5 py-3.5 rounded-xl bg-black/40 border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 font-medium text-sm tracking-wide backdrop-blur-md hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-2 cursor-pointer"
           >
             <span>Precious Metals Radar</span>
+          </button>
+
+          <button
+            onClick={scrollToFaq}
+            className="px-4 py-3.5 rounded-xl bg-white/[0.02] border border-white/5 hover:border-white/15 text-zinc-400 hover:text-zinc-200 font-mono text-xs tracking-wider transition-all cursor-pointer"
+          >
+            <span>Browse FAQs ↓</span>
           </button>
         </div>
 
@@ -133,58 +170,74 @@ export default function LandingPage({ onNavigate }) {
               </div>
             </div>
 
-            {/* 3 Interactive Grid Preview Tiles */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* 4 Interactive Grid Preview Tiles */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
               {/* Tile 1: Stock Prediction */}
               <div className="p-4 rounded-2xl bg-black/40 border border-emerald-500/20 shadow-inner group-hover:border-emerald-500/40 transition-colors">
                 <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest block mb-1">
                   Calibrated Signal
                 </span>
                 <div className="flex items-baseline justify-between mb-2">
-                  <span className="text-lg font-bold text-zinc-100">NVDA</span>
-                  <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                  <span className="text-base font-bold text-zinc-100">NVDA</span>
+                  <span className="text-[11px] font-mono font-bold text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-500/30">
                     Strong Buy
                   </span>
                 </div>
                 <div className="text-xs font-mono text-zinc-400">
-                  Calibrated Edge: <strong className="text-zinc-200">76.4% Prob</strong>
+                  Kelly: <strong className="text-zinc-200">6.4% Alloc</strong>
                 </div>
               </div>
 
-              {/* Tile 2: Live Commodity */}
+              {/* Tile 2: Portfolio Correlation */}
+              <div className="p-4 rounded-2xl bg-black/40 border border-cyan-500/20 shadow-inner group-hover:border-cyan-500/40 transition-colors">
+                <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest block mb-1">
+                  Portfolio Covariance
+                </span>
+                <div className="flex items-baseline justify-between mb-2">
+                  <span className="text-base font-bold text-zinc-100">R_ij Heatmap</span>
+                  <span className="text-[11px] font-mono font-bold text-cyan-400 bg-cyan-950/40 px-2 py-0.5 rounded-full border border-cyan-500/30">
+                    1.22x Div
+                  </span>
+                </div>
+                <div className="text-xs font-mono text-zinc-400">
+                  Risk-Parity: <strong className="text-zinc-200">w_i ∝ 1/σ_i</strong>
+                </div>
+              </div>
+
+              {/* Tile 3: Live Commodity */}
               <div className="p-4 rounded-2xl bg-black/40 border border-amber-500/20 shadow-inner group-hover:border-amber-500/40 transition-colors">
                 <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest block mb-1">
                   Gold Spot (COMEX)
                 </span>
                 <div className="flex items-baseline justify-between mb-2">
-                  <span className="text-lg font-bold font-mono text-amber-300">$3,515.40</span>
-                  <span className="text-xs font-mono font-bold text-emerald-400">+0.36%</span>
+                  <span className="text-base font-bold font-mono text-amber-300">$3,515.40</span>
+                  <span className="text-[11px] font-mono font-bold text-emerald-400">+0.36%</span>
                 </div>
                 <div className="text-xs font-mono text-zinc-400">
-                  Domestic: <strong className="text-zinc-200">₹1,24,060 / 10g</strong>
+                  Domestic: <strong className="text-zinc-200">₹1,24,060/10g</strong>
                 </div>
               </div>
 
-              {/* Tile 3: Live IPO */}
-              <div className="p-4 rounded-2xl bg-black/40 border border-cyan-500/20 shadow-inner group-hover:border-cyan-500/40 transition-colors">
+              {/* Tile 4: Live IPO */}
+              <div className="p-4 rounded-2xl bg-black/40 border border-purple-500/20 shadow-inner group-hover:border-purple-500/40 transition-colors">
                 <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest block mb-1">
                   Active IPO Listing
                 </span>
                 <div className="flex items-baseline justify-between mb-2">
-                  <span className="text-base font-bold text-zinc-100 truncate">Watrana Rentals</span>
-                  <span className="text-xs font-mono font-bold text-cyan-400 bg-cyan-950/40 px-2 py-0.5 rounded-full border border-cyan-500/30">
+                  <span className="text-sm font-bold text-zinc-100 truncate">Watrana Rentals</span>
+                  <span className="text-[11px] font-mono font-bold text-purple-400 bg-purple-950/40 px-2 py-0.5 rounded-full border border-purple-500/30">
                     +26.5%
                   </span>
                 </div>
                 <div className="text-xs font-mono text-zinc-400">
-                  Expected: <strong className="text-zinc-200">₹310.00</strong> (GMP ₹65)
+                  Expected: <strong className="text-zinc-200">₹310.00</strong>
                 </div>
               </div>
             </div>
 
             {/* Subtle bottom note */}
             <div className="mt-6 pt-4 border-t border-white/[0.04] flex items-center justify-between text-[11px] font-mono text-zinc-500">
-              <span>Interactive Spatial Mode • Tilt & Move Cursor</span>
+              <span>Interactive Spatial Mode • Tilt &amp; Move Cursor</span>
               <span className="text-emerald-400 group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
                 Explore Full Platform →
               </span>
@@ -193,9 +246,9 @@ export default function LandingPage({ onNavigate }) {
         </div>
       </section>
 
-      {/* 3. LIVE COMMODITY STRIP (Precious Metals & Benchmark) */}
-      <section>
-        <CommodityTicker />
+      {/* 3. LIVE COMMODITIES MARQUEE STRIP */}
+      <section className="pt-2">
+        <CommodityTicker onNavigate={onNavigate} />
       </section>
 
       {/* 4. THE FOUR PILLARS OF QUANTLENS */}
@@ -208,7 +261,7 @@ export default function LandingPage({ onNavigate }) {
             Engineered for Real-World Market Edge
           </h3>
           <p className="text-sm text-zinc-400 max-w-lg mx-auto">
-            Traditional algorithms overtrade and leak future data. QuantLens is built from the ground up on empirical rigor.
+            Traditional algorithms overtrade and leak future data. QuantLens is built from the ground up on empirical statistical rigor.
           </p>
         </div>
 
@@ -216,8 +269,9 @@ export default function LandingPage({ onNavigate }) {
           {/* Pillar 1 */}
           <div
             onClick={() => onNavigate('terminal')}
-            className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-emerald-500/40 hover:bg-emerald-500/[0.02] transition-all duration-300 shadow-xl cursor-pointer group space-y-3 flex flex-col"
+            className="p-5 rounded-2xl bg-[#09090c] border border-white/[0.06] hover:border-emerald-500/40 hover:bg-emerald-500/[0.02] transition-all duration-300 shadow-xl cursor-pointer group space-y-3 flex flex-col relative overflow-hidden"
           >
+            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent"></div>
             <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg font-bold group-hover:scale-110 transition-transform">
               ⚡
             </div>
@@ -235,8 +289,9 @@ export default function LandingPage({ onNavigate }) {
           {/* Pillar 2 */}
           <div
             onClick={() => onNavigate('terminal')}
-            className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-cyan-500/40 hover:bg-cyan-500/[0.02] transition-all duration-300 shadow-xl cursor-pointer group space-y-3 flex flex-col"
+            className="p-5 rounded-2xl bg-[#09090c] border border-white/[0.06] hover:border-cyan-500/40 hover:bg-cyan-500/[0.02] transition-all duration-300 shadow-xl cursor-pointer group space-y-3 flex flex-col relative overflow-hidden"
           >
+            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-cyan-500/40 to-transparent"></div>
             <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 text-lg font-bold group-hover:scale-110 transition-transform">
               📊
             </div>
@@ -254,13 +309,14 @@ export default function LandingPage({ onNavigate }) {
           {/* Pillar 3 */}
           <div
             onClick={() => onNavigate('ipo')}
-            className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-purple-500/40 hover:bg-purple-500/[0.02] transition-all duration-300 shadow-xl cursor-pointer group space-y-3 flex flex-col"
+            className="p-5 rounded-2xl bg-[#09090c] border border-white/[0.06] hover:border-purple-500/40 hover:bg-purple-500/[0.02] transition-all duration-300 shadow-xl cursor-pointer group space-y-3 flex flex-col relative overflow-hidden"
           >
+            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-purple-500/40 to-transparent"></div>
             <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 text-lg font-bold group-hover:scale-110 transition-transform">
               🚀
             </div>
             <h4 className="text-sm font-bold text-zinc-100 group-hover:text-purple-300 transition-colors">
-              IPO Expected Gain & Valuation
+              IPO Expected Gain &amp; Valuation
             </h4>
             <p className="text-xs text-zinc-400 leading-relaxed flex-grow">
               Algorithmic listing spread simulator combining Grey Market Premium (GMP), QIB/NII quota elasticity, relative P/E valuation, and 1Y-5Y compound projections.
@@ -273,13 +329,14 @@ export default function LandingPage({ onNavigate }) {
           {/* Pillar 4 */}
           <div
             onClick={() => onNavigate('commodities')}
-            className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-amber-500/40 hover:bg-amber-500/[0.02] transition-all duration-300 shadow-xl cursor-pointer group space-y-3 flex flex-col"
+            className="p-5 rounded-2xl bg-[#09090c] border border-white/[0.06] hover:border-amber-500/40 hover:bg-amber-500/[0.02] transition-all duration-300 shadow-xl cursor-pointer group space-y-3 flex flex-col relative overflow-hidden"
           >
+            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-500/40 to-transparent"></div>
             <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 text-lg font-bold group-hover:scale-110 transition-transform">
               🥇
             </div>
             <h4 className="text-sm font-bold text-zinc-100 group-hover:text-amber-300 transition-colors">
-              Precious Metals & Arbitrage
+              Precious Metals &amp; Arbitrage
             </h4>
             <p className="text-xs text-zinc-400 leading-relaxed flex-grow">
               Real-time COMEX Gold/Silver spot prices with landed Indian statutory customs/GST conversion and institutional Gold-to-Silver ratio arbitrage gauge.
@@ -292,17 +349,18 @@ export default function LandingPage({ onNavigate }) {
       </section>
 
       {/* 5. OUT-OF-SAMPLE BACKTEST VALIDATION STRIP */}
-      <section className="p-6 sm:p-8 rounded-2xl bg-black/40 border border-white/[0.05] shadow-2xl backdrop-blur-xl">
+      <section className="p-6 sm:p-8 rounded-2xl bg-black/40 border border-white/[0.05] shadow-2xl backdrop-blur-xl relative overflow-hidden">
+        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-emerald-500/30 to-transparent"></div>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest block mb-1">
               Empirical Validation (20% Out-of-Sample Final Exam)
             </span>
             <h3 className="text-xl font-bold text-zinc-100">
-              Statistical Edge vs Buy & Hold
+              Statistical Edge vs Buy &amp; Hold
             </h3>
             <p className="text-xs text-zinc-400 mt-1 max-w-lg">
-              Tested over 290 trading days with zero parameter modification after training.
+              Tested over 290 trading days with 0.1% friction per trade and zero parameter modification after training.
             </p>
           </div>
 
@@ -324,6 +382,11 @@ export default function LandingPage({ onNavigate }) {
           </div>
         </div>
       </section>
+
+      {/* 6. INTERACTIVE FAQS KNOWLEDGE BASE */}
+      <div id="faq-section">
+        <FAQSection onNavigate={onNavigate} />
+      </div>
     </div>
   );
 }

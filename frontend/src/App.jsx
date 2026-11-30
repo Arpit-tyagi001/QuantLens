@@ -12,6 +12,12 @@ export default function App() {
     if (['home', 'terminal', 'ipo', 'commodities', 'architecture'].includes(hash)) {
       return hash;
     }
+    if (hash === 'faq') {
+      setTimeout(() => {
+        document.getElementById('faq-section')?.scrollIntoView({ behavior: 'smooth' });
+      }, 300);
+      return 'home';
+    }
     return 'home';
   };
 
@@ -22,6 +28,11 @@ export default function App() {
       const hash = window.location.hash.replace('#', '').toLowerCase();
       if (['home', 'terminal', 'ipo', 'commodities', 'architecture'].includes(hash)) {
         setActivePage(hash);
+      } else if (hash === 'faq') {
+        setActivePage('home');
+        setTimeout(() => {
+          document.getElementById('faq-section')?.scrollIntoView({ behavior: 'smooth' });
+        }, 150);
       }
     };
 
@@ -30,6 +41,14 @@ export default function App() {
   }, []);
 
   const handleNavigate = (pageId) => {
+    if (pageId === 'faq') {
+      setActivePage('home');
+      window.location.hash = 'faq';
+      setTimeout(() => {
+        document.getElementById('faq-section')?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+      return;
+    }
     setActivePage(pageId);
     window.location.hash = pageId === 'home' ? '' : pageId;
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -88,6 +107,9 @@ export default function App() {
             </button>
             <button onClick={() => handleNavigate('architecture')} className="hover:text-cyan-400 transition-colors">
               Audit
+            </button>
+            <button onClick={() => handleNavigate('faq')} className="hover:text-purple-400 transition-colors">
+              FAQs
             </button>
           </div>
         </div>

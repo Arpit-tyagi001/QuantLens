@@ -32,6 +32,7 @@ export default function NavBar({ activePage, onNavigate }) {
     { id: 'ipo', label: 'IPO Hub', highlight: true },
     { id: 'commodities', label: 'Commodities' },
     { id: 'architecture', label: 'Architecture' },
+    { id: 'faq', label: 'FAQs' },
   ];
 
   const handleNav = (id) => {
