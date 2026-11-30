@@ -198,7 +198,7 @@ export default function LandingPage({ onNavigate }) {
         <CommodityTicker />
       </section>
 
-      {/* 4. THE THREE PILLARS OF QUANTLENS */}
+      {/* 4. THE FOUR PILLARS OF QUANTLENS */}
       <section className="space-y-6">
         <div className="text-center space-y-2">
           <h2 className="text-xs font-mono uppercase tracking-widest text-emerald-400 font-bold">
@@ -212,20 +212,20 @@ export default function LandingPage({ onNavigate }) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-2">
           {/* Pillar 1 */}
           <div
             onClick={() => onNavigate('terminal')}
-            className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-emerald-500/40 hover:bg-emerald-500/[0.02] transition-all duration-300 shadow-xl cursor-pointer group space-y-3"
+            className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-emerald-500/40 hover:bg-emerald-500/[0.02] transition-all duration-300 shadow-xl cursor-pointer group space-y-3 flex flex-col"
           >
             <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg font-bold group-hover:scale-110 transition-transform">
               ⚡
             </div>
-            <h4 className="text-base font-bold text-zinc-100 group-hover:text-emerald-300 transition-colors">
+            <h4 className="text-sm font-bold text-zinc-100 group-hover:text-emerald-300 transition-colors">
               Calibrated Machine Learning
             </h4>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Platt-calibrated XGBoost model validated using TimeSeriesSplit across 5 market regimes with zero look-ahead bias and realistic 0.1% transaction deductions.
+            <p className="text-xs text-zinc-400 leading-relaxed flex-grow">
+              Platt-calibrated XGBoost pipeline with Fractional Kelly sizing, 14 scale-invariant indicators, and automatic natural company name resolution.
             </p>
             <div className="text-[11px] font-mono text-emerald-400 pt-2 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
               Open Stock Terminal →
@@ -234,36 +234,55 @@ export default function LandingPage({ onNavigate }) {
 
           {/* Pillar 2 */}
           <div
-            onClick={() => onNavigate('ipo')}
-            className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-cyan-500/40 hover:bg-cyan-500/[0.02] transition-all duration-300 shadow-xl cursor-pointer group space-y-3"
+            onClick={() => onNavigate('terminal')}
+            className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-cyan-500/40 hover:bg-cyan-500/[0.02] transition-all duration-300 shadow-xl cursor-pointer group space-y-3 flex flex-col"
           >
             <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 text-lg font-bold group-hover:scale-110 transition-transform">
-              🚀
+              📊
             </div>
-            <h4 className="text-base font-bold text-zinc-100 group-hover:text-cyan-300 transition-colors">
-              IPO Expected Gain & Multi-Year Model
+            <h4 className="text-sm font-bold text-zinc-100 group-hover:text-cyan-300 transition-colors">
+              Portfolio Correlation Matrix
             </h4>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Algorithmic listing spread simulator combining Grey Market Premium (GMP), QIB/NII quota elasticity, relative P/E valuation, and 1Y, 3Y, 5Y compound target projections.
+            <p className="text-xs text-zinc-400 leading-relaxed flex-grow">
+              Cross-asset Pearson covariance heatmap, Risk-Parity inverse-volatility allocation, portfolio volatility, and verified prediction ledger tracking.
             </p>
             <div className="text-[11px] font-mono text-cyan-400 pt-2 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-              Access IPO Hub →
+              Inspect Portfolio Risk →
             </div>
           </div>
 
           {/* Pillar 3 */}
           <div
+            onClick={() => onNavigate('ipo')}
+            className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-purple-500/40 hover:bg-purple-500/[0.02] transition-all duration-300 shadow-xl cursor-pointer group space-y-3 flex flex-col"
+          >
+            <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 text-lg font-bold group-hover:scale-110 transition-transform">
+              🚀
+            </div>
+            <h4 className="text-sm font-bold text-zinc-100 group-hover:text-purple-300 transition-colors">
+              IPO Expected Gain & Valuation
+            </h4>
+            <p className="text-xs text-zinc-400 leading-relaxed flex-grow">
+              Algorithmic listing spread simulator combining Grey Market Premium (GMP), QIB/NII quota elasticity, relative P/E valuation, and 1Y-5Y compound projections.
+            </p>
+            <div className="text-[11px] font-mono text-purple-400 pt-2 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+              Access IPO Hub →
+            </div>
+          </div>
+
+          {/* Pillar 4 */}
+          <div
             onClick={() => onNavigate('commodities')}
-            className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-amber-500/40 hover:bg-amber-500/[0.02] transition-all duration-300 shadow-xl cursor-pointer group space-y-3"
+            className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-amber-500/40 hover:bg-amber-500/[0.02] transition-all duration-300 shadow-xl cursor-pointer group space-y-3 flex flex-col"
           >
             <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 text-lg font-bold group-hover:scale-110 transition-transform">
               🥇
             </div>
-            <h4 className="text-base font-bold text-zinc-100 group-hover:text-amber-300 transition-colors">
-              Precious Metals & Arbitrage Radar
+            <h4 className="text-sm font-bold text-zinc-100 group-hover:text-amber-300 transition-colors">
+              Precious Metals & Arbitrage
             </h4>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Real-time COMEX Gold and Silver spot prices with landed Indian customs/GST conversion and the institutional Gold-to-Silver ratio arbitrage gauge.
+            <p className="text-xs text-zinc-400 leading-relaxed flex-grow">
+              Real-time COMEX Gold/Silver spot prices with landed Indian statutory customs/GST conversion and institutional Gold-to-Silver ratio arbitrage gauge.
             </p>
             <div className="text-[11px] font-mono text-amber-400 pt-2 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
               View Bullion Radar →
