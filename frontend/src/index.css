@@ -1,3 +1,66 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-page: #000000;
+    --border-subtle: #222222;
+    --border-hover: #333333;
+  }
+
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  body {
+    background-color: #000000;
+    color: #ededed;
+    overflow-x: hidden;
+  }
+
+  /* Custom sleek Vercel scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #000000;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #262626;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #404040;
+  }
+}
+
+/* Vercel Hairline Grid Pattern */
+.vercel-grid-bg {
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Vercel Ambient Spotlight Cone */
+.vercel-spotlight {
+  background: radial-gradient(circle 800px at 50% -100px, rgba(255, 255, 255, 0.08), transparent 80%);
+}
+
+/* Vercel Card Shine Top Border */
+.vercel-card-shine {
+  position: relative;
+}
+.vercel-card-shine::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+  pointer-events: none;
+}

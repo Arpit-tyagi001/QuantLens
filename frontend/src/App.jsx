@@ -55,28 +55,32 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#060608] text-zinc-200 font-sans flex flex-col selection:bg-zinc-800 relative">
+    <div className="min-h-screen bg-black text-[#ededed] font-sans flex flex-col selection:bg-white selection:text-black relative overflow-x-hidden">
+
+      {/* VERCEL SIGNATURE TOP SPOTLIGHT CONE */}
+      <div
+        className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] pointer-events-none z-0"
+        style={{
+          background: 'radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 40%, transparent 70%)',
+        }}
+      ></div>
+
+      {/* VERCEL HAIRLINE GRID PATTERN */}
+      <div
+        className="absolute inset-0 pointer-events-none opacity-[0.14] z-0"
+        style={{
+          backgroundImage: `
+            linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)
+          `,
+          backgroundSize: '36px 36px',
+          maskImage: 'radial-gradient(ellipse 90% 60% at 50% 0%, black 20%, transparent 80%)',
+          WebkitMaskImage: 'radial-gradient(ellipse 90% 60% at 50% 0%, black 20%, transparent 80%)',
+        }}
+      ></div>
 
       {/* FIXED TOP NAVIGATION BAR */}
       <NavBar activePage={activePage} onNavigate={handleNavigate} />
-
-      {/* SPATIAL AMBIENT BACKGROUND GLOWS */}
-      <div className="absolute top-[-5%] left-[25%] w-[50%] h-[35%] bg-emerald-500/5 rounded-full blur-[140px] pointer-events-none"></div>
-      <div className="absolute top-[30%] right-[10%] w-[35%] h-[35%] bg-cyan-500/5 rounded-full blur-[140px] pointer-events-none"></div>
-
-      {/* GRID OVERLAY WITH RADIAL VIGNETTE */}
-      <div
-        className="absolute inset-0 pointer-events-none opacity-20"
-        style={{
-          backgroundImage: `
-            linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)
-          `,
-          backgroundSize: '40px 40px',
-          maskImage: 'radial-gradient(circle at center 200px, black, transparent 75%)',
-          WebkitMaskImage: 'radial-gradient(circle at center 200px, black, transparent 75%)',
-        }}
-      ></div>
 
       {/* MAIN CONTAINER */}
       <main className="flex-grow container mx-auto px-6 pt-24 py-12 max-w-6xl relative z-10">
@@ -87,30 +91,131 @@ export default function App() {
         {activePage === 'architecture' && <ArchitecturePage />}
       </main>
 
-      {/* PERSISTENT FOOTER */}
-      <footer className="py-8 border-t border-white/[0.04] mt-auto relative z-10 bg-[#060608]/80 backdrop-blur-lg">
-        <div className="container mx-auto px-6 max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-zinc-500">
-          <div className="flex items-center gap-2">
-            <img src="/quantlens_favicon.svg" alt="QuantLens" className="w-4 h-4 opacity-70" />
-            <span>QuantLens Quantitative Architecture &copy; {new Date().getFullYear()}</span>
+      {/* VERCEL SITEMAP FOOTER */}
+      <footer className="border-t border-[#222222] bg-black/90 backdrop-blur-xl mt-auto relative z-10 pt-16 pb-12">
+        <div className="container mx-auto px-6 max-w-6xl">
+          {/* Top Grid */}
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-10 pb-12 border-b border-[#1f1f1f]">
+            {/* Col 1: Brand & Status */}
+            <div className="col-span-2 space-y-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-6 h-6 rounded bg-neutral-900 border border-neutral-800 flex items-center justify-center">
+                  <img src="/quantlens_favicon.svg" alt="QuantLens" className="w-3.5 h-3.5 object-contain" />
+                </div>
+                <span className="font-semibold text-white tracking-tight text-sm">QuantLens</span>
+              </div>
+              <p className="text-xs text-neutral-400 max-w-sm leading-relaxed">
+                The institutional quantitative market intelligence engine. Walk-forward calibrated machine learning, cross-asset risk parity, and statutory bullion arbitrage.
+              </p>
+              {/* Vercel Status Badge */}
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-neutral-950 border border-neutral-800 text-xs font-mono text-neutral-400">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]"></span>
+                <span>All Systems Operational</span>
+              </div>
+            </div>
+
+            {/* Col 2: Platform */}
+            <div className="space-y-3">
+              <div className="text-xs font-mono text-neutral-500 uppercase tracking-wider">Platform</div>
+              <ul className="space-y-2 text-xs font-medium text-neutral-400">
+                <li>
+                  <button onClick={() => handleNavigate('terminal')} className="hover:text-white transition-colors">
+                    Stock Terminal
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => handleNavigate('ipo')} className="hover:text-white transition-colors">
+                    IPO Valuation Hub
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => handleNavigate('commodities')} className="hover:text-white transition-colors">
+                    Precious Metals
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => handleNavigate('architecture')} className="hover:text-white transition-colors">
+                    System Architecture
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            {/* Col 3: Models */}
+            <div className="space-y-3">
+              <div className="text-xs font-mono text-neutral-500 uppercase tracking-wider">Models</div>
+              <ul className="space-y-2 text-xs font-medium text-neutral-400">
+                <li className="hover:text-white cursor-pointer" onClick={() => handleNavigate('architecture')}>
+                  XGBoost + LightGBM
+                </li>
+                <li className="hover:text-white cursor-pointer" onClick={() => handleNavigate('architecture')}>
+                  Risk-Parity Matrix
+                </li>
+                <li className="hover:text-white cursor-pointer" onClick={() => handleNavigate('architecture')}>
+                  Dynamic Kelly Sizer
+                </li>
+                <li className="hover:text-white cursor-pointer" onClick={() => handleNavigate('architecture')}>
+                  Gold/Silver Customs Arb
+                </li>
+              </ul>
+            </div>
+
+            {/* Col 4: Resources */}
+            <div className="space-y-3">
+              <div className="text-xs font-mono text-neutral-500 uppercase tracking-wider">Resources</div>
+              <ul className="space-y-2 text-xs font-medium text-neutral-400">
+                <li>
+                  <button onClick={() => handleNavigate('faq')} className="hover:text-white transition-colors">
+                    FAQ Hub
+                  </button>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/Arpit-tyagi001/QuantLens#readme"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-white transition-colors"
+                  >
+                    Documentation
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/Arpit-tyagi001/QuantLens"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-white transition-colors"
+                  >
+                    GitHub Repository
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://www.linkedin.com/in/arpit-tyagi1000"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-white transition-colors"
+                  >
+                    LinkedIn
+                  </a>
+                </li>
+              </ul>
+            </div>
           </div>
 
-          <div className="flex items-center gap-6">
-            <button onClick={() => handleNavigate('terminal')} className="hover:text-zinc-300 transition-colors">
-              Terminal
-            </button>
-            <button onClick={() => handleNavigate('ipo')} className="hover:text-emerald-400 transition-colors">
-              IPO Hub
-            </button>
-            <button onClick={() => handleNavigate('commodities')} className="hover:text-amber-400 transition-colors">
-              Precious Metals
-            </button>
-            <button onClick={() => handleNavigate('architecture')} className="hover:text-cyan-400 transition-colors">
-              Audit
-            </button>
-            <button onClick={() => handleNavigate('faq')} className="hover:text-purple-400 transition-colors">
-              FAQs
-            </button>
+          {/* Bottom Row */}
+          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-neutral-500">
+            <div>
+              &copy; {new Date().getFullYear()} QuantLens Technologies Inc. All rights reserved.
+            </div>
+
+            <div className="flex items-center gap-6">
+              <span className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-neutral-600"></span>
+                <span>Region: Global Edge</span>
+              </span>
+              <span>v2.5.0-prod</span>
+            </div>
           </div>
         </div>
       </footer>

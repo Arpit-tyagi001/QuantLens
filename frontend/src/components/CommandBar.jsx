@@ -114,11 +114,11 @@ export default function CommandBar({ onSearch, isLoading }) {
   return (
     <div ref={containerRef} className="w-full max-w-2xl mx-auto mb-10 z-20 relative">
       <form onSubmit={handleSubmit}>
-        <div className="relative flex items-center bg-[#121214] border border-zinc-800 rounded-xl shadow-lg focus-within:border-zinc-600 focus-within:ring-1 focus-within:ring-zinc-600 transition-all">
+        <div className="relative flex items-center bg-[#0a0a0a] border border-neutral-800 hover:border-neutral-700 rounded-lg shadow-2xl focus-within:border-neutral-500 focus-within:ring-1 focus-within:ring-neutral-500 transition-all vercel-card-shine">
           
           {/* Search Icon */}
-          <div className="pl-4 pr-2 text-zinc-500">
-            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+          <div className="pl-4 pr-2 text-neutral-500">
+            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
               <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
           </div>
@@ -134,20 +134,23 @@ export default function CommandBar({ onSearch, isLoading }) {
             }}
             disabled={isLoading}
             placeholder="Search company or ticker (Google, Reliance, Apple, NVDA)..."
-            className="w-full bg-transparent text-zinc-100 placeholder-zinc-600 text-sm py-4 outline-none disabled:opacity-50 font-mono"
+            className="w-full bg-transparent text-white placeholder-neutral-500 text-sm py-3.5 outline-none disabled:opacity-50 font-mono"
             autoComplete="off"
             spellCheck="false"
           />
 
           {/* High-Contrast Action Button */}
-          <div className="pr-2">
+          <div className="pr-2 flex items-center gap-2">
+            <span className="hidden sm:inline-block px-1.5 py-0.5 rounded text-[10px] font-mono text-neutral-400 bg-neutral-900 border border-neutral-800">
+              ↵
+            </span>
             <button
               type="submit"
               disabled={isLoading || !inputValue.trim()}
-              className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
+              className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-all ${
                 isLoading
-                  ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
-                  : 'bg-white text-black hover:bg-zinc-200 active:scale-95'
+                  ? 'bg-neutral-800 text-neutral-500 cursor-not-allowed'
+                  : 'bg-white text-black hover:bg-neutral-200 active:scale-95 shadow-[0_0_10px_rgba(255,255,255,0.15)]'
               }`}
             >
               {isLoading ? 'Running...' : 'Execute'}
@@ -158,8 +161,8 @@ export default function CommandBar({ onSearch, isLoading }) {
 
       {/* Floating Institutional Autocomplete Dropdown */}
       {showDropdown && suggestions.length > 0 && (
-        <div className="absolute left-0 right-0 top-full mt-2 bg-[#0c0c0e]/95 border border-zinc-800/90 rounded-xl shadow-2xl backdrop-blur-xl overflow-hidden z-50 divide-y divide-white/[0.04] animate-fadeIn">
-          <div className="px-3.5 py-2 text-[10px] font-mono text-zinc-500 uppercase tracking-widest flex items-center justify-between bg-black/40">
+        <div className="absolute left-0 right-0 top-full mt-2 bg-black/95 border border-neutral-800 rounded-lg shadow-2xl backdrop-blur-xl overflow-hidden z-50 divide-y divide-neutral-900 animate-fade-in">
+          <div className="px-3.5 py-2 text-[10px] font-mono text-neutral-400 uppercase tracking-widest flex items-center justify-between bg-neutral-950">
             <span>Market Suggestion</span>
             <span>Use ↑↓ keys &bull; Enter to select</span>
           </div>
@@ -173,21 +176,21 @@ export default function CommandBar({ onSearch, isLoading }) {
                   onClick={() => handleSelectSuggestion(item)}
                   onMouseEnter={() => setSelectedIndex(index)}
                   className={`px-4 py-2.5 flex items-center justify-between cursor-pointer transition-colors ${
-                    isSelected ? 'bg-zinc-800/80 text-white' : 'hover:bg-white/[0.03] text-zinc-300'
+                    isSelected ? 'bg-neutral-900 text-white' : 'hover:bg-neutral-900/60 text-neutral-300'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="font-mono font-bold text-sm text-zinc-100">
+                    <span className="font-mono font-bold text-sm text-white">
                       {item.symbol}
                     </span>
-                    <span className="text-xs text-zinc-400 truncate max-w-xs sm:max-w-sm">
+                    <span className="text-xs text-neutral-400 truncate max-w-xs sm:max-w-sm">
                       {item.name}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2">
                     {item.category && (
-                      <span className="hidden sm:inline text-[10px] font-mono text-zinc-500">
+                      <span className="hidden sm:inline text-[10px] font-mono text-neutral-400">
                         {item.category}
                       </span>
                     )}
