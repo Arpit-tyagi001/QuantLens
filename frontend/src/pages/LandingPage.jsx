@@ -13,8 +13,8 @@ export default function LandingPage({ onNavigate }) {
   return (
     <div className="space-y-16 sm:space-y-20 animate-fade-in pb-4">
 
-      {/* 1. VERCEL-STYLE HERO SECTION */}
-      <section className="relative flex flex-col items-center text-center pt-2 sm:pt-6">
+      {/* 1. VERCEL-STYLE HERO SECTION (Full Viewport Above-the-Fold) */}
+      <section className="relative min-h-[calc(100vh-6rem)] flex flex-col items-center justify-center text-center pb-12">
 
         {/* Vercel Changelog / Announcement Pill */}
         <button
@@ -49,7 +49,7 @@ export default function LandingPage({ onNavigate }) {
         </p>
 
         {/* Vercel Primary & Secondary Action Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-3 mb-12 z-20">
+        <div className="flex flex-wrap items-center justify-center gap-3 z-20">
           <button
             onClick={() => onNavigate('terminal')}
             className="px-5 py-2.5 rounded-md bg-white text-black hover:bg-neutral-200 font-medium text-sm transition-all shadow-[0_0_20px_rgba(255,255,255,0.18)] hover:shadow-[0_0_30px_rgba(255,255,255,0.3)] flex items-center gap-2 cursor-pointer"
@@ -78,7 +78,21 @@ export default function LandingPage({ onNavigate }) {
           </button>
         </div>
 
-        {/* 2. VERCEL CODE & CLI SHOWCASE WINDOW */}
+        {/* Subtle Scroll Indicator */}
+        <button
+          type="button"
+          onClick={() => document.getElementById('showcase-section')?.scrollIntoView({ behavior: 'smooth' })}
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 text-neutral-600 hover:text-neutral-300 transition-colors flex flex-col items-center gap-1 cursor-pointer"
+          aria-label="Scroll down"
+        >
+          <svg className="w-4 h-4 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+      </section>
+
+      {/* 2. VERCEL CODE & CLI SHOWCASE WINDOW (Visible on Scroll) */}
+      <section id="showcase-section" className="scroll-mt-24">
         <div className="w-full max-w-4xl mx-auto rounded-xl border border-neutral-800 bg-[#0a0a0a] shadow-2xl overflow-hidden text-left relative vercel-card-shine">
           {/* Window Chrome Titlebar */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-800/80 bg-neutral-950/80">
