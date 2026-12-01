@@ -147,7 +147,7 @@ export default function IPOPredictor() {
   return (
     <div className="space-y-8 animate-fadeIn">
       {/* 1. Header & Presets Bar */}
-      <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.05] backdrop-blur-xl shadow-2xl relative overflow-hidden">
+      <div className="p-6 rounded-xl bg-[#0a0a0a] border border-neutral-800 shadow-2xl relative overflow-hidden vercel-card-shine">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
           <div>
             <div className="flex items-center gap-2 mb-1">
@@ -208,7 +208,7 @@ export default function IPOPredictor() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Interactive Input Parameters & Lot Simulator (5 Cols) */}
         <div className="lg:col-span-5 space-y-5">
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.05] shadow-xl backdrop-blur-xl space-y-4">
+          <div className="p-6 rounded-xl bg-[#0a0a0a] border border-neutral-800 shadow-xl space-y-4 vercel-card-shine">
             <h3 className="text-xs font-mono uppercase tracking-wider text-zinc-400 border-b border-white/[0.04] pb-2">
               Issue Parameters & Sentiment
             </h3>
@@ -376,7 +376,7 @@ export default function IPOPredictor() {
           </div>
 
           {/* APPLICATION LOT SIZING & TOTAL PROFIT SIMULATOR CARD */}
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.05] shadow-xl backdrop-blur-xl space-y-4">
+          <div className="p-6 rounded-xl bg-[#0a0a0a] border border-neutral-800 shadow-xl space-y-4 vercel-card-shine">
             <div className="flex items-center justify-between border-b border-white/[0.04] pb-2">
               <h3 className="text-xs font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
@@ -559,7 +559,7 @@ export default function IPOPredictor() {
               </div>
 
               {/* Long-Term Price Predictor Card (1Y, 3Y, 5Y) */}
-              <div className="p-6 sm:p-7 rounded-2xl bg-white/[0.02] border border-white/[0.05] shadow-2xl backdrop-blur-xl space-y-5">
+              <div className="p-6 sm:p-7 rounded-xl bg-[#0a0a0a] border border-neutral-800 shadow-2xl space-y-5 vercel-card-shine">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h4 className="text-sm font-bold text-zinc-100 flex items-center gap-2">

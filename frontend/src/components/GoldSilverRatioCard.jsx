@@ -27,7 +27,7 @@ export default function GoldSilverRatioCard({ goldPrice, silverPrice }) {
   const percentage = Math.min(100, Math.max(0, ((ratio - 40) / 70) * 100));
 
   return (
-    <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.06] shadow-xl backdrop-blur-xl relative overflow-hidden space-y-4">
+    <div className="p-5 rounded-xl bg-[#0a0a0a] border border-neutral-800 shadow-xl relative overflow-hidden space-y-4 vercel-card-shine">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.04] pb-3">
         <div>
           <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest block">

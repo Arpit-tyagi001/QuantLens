@@ -15,7 +15,7 @@ function getMarketStatus() {
   return { isNseOpen, isUsOpen };
 }
 
-export default function NavBar({ activePage, onNavigate }) {
+export default function NavBar({ activePage, onNavigate, onOpenCommandPalette }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [marketStatus, setMarketStatus] = useState(getMarketStatus);
 
@@ -126,6 +126,19 @@ export default function NavBar({ activePage, onNavigate }) {
           </div>
 
           <div className="h-4 w-px bg-neutral-800"></div>
+
+          {/* Command Palette Trigger */}
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-950 border border-neutral-800 hover:border-neutral-600 text-[11px] font-mono text-neutral-400 hover:text-white transition-colors cursor-pointer"
+            title="Open Command Palette (Ctrl+K / ⌘K)"
+          >
+            <span>Search</span>
+            <kbd className="px-1 py-0.2 rounded bg-neutral-900 border border-neutral-800 text-[10px] text-neutral-300">
+              ⌘K
+            </kbd>
+          </button>
 
           {/* GitHub Icon */}
           <a

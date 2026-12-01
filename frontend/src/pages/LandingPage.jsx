@@ -1,9 +1,55 @@
 import React, { useState } from 'react';
 import CommodityTicker from '../components/CommodityTicker';
 import FAQSection from '../components/FAQSection';
+import { useToast } from '../components/ToastProvider';
+
+const CODE_SNIPPETS = {
+  cli: 'quantlens evaluate --tickers RELIANCE,TCS,NVDA --folds 5',
+  python: `from quantlens.core import WalkForwardEnsemble, DynamicKelly
+from quantlens.models import XGBoostEngine, LightGBMEngine
+
+model = WalkForwardEnsemble(
+    engines=[XGBoostEngine(n_estimators=300), LightGBMEngine(learning_rate=0.03)],
+    validation_folds=5,
+    purge_overlap_bars=5
+)
+
+signals, confidence = model.predict(symbol="NVDA")
+sizer = DynamicKelly(win_rate=confidence, payout_ratio=1.65, fractional_cap=0.25)
+print(f"Optimal Allocation: {sizer.compute():.2%}")`,
+  risk: `{
+  "portfolio_status": "OPTIMAL_RISK_PARITY",
+  "expected_annualized_volatility": 0.1184,
+  "forward_leakage_detected": false,
+  "weights": {
+    "RELIANCE": 0.285,
+    "TCS": 0.245,
+    "GOLD_MCX": 0.320,
+    "USD_CASH": 0.150
+  },
+  "ledger_verified": true
+}`,
+};
 
 export default function LandingPage({ onNavigate }) {
   const [activeCodeTab, setActiveCodeTab] = useState('cli');
+  const [copiedTab, setCopiedTab] = useState(null);
+  const { toast } = useToast();
+
+  const handleCopyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(CODE_SNIPPETS[activeCodeTab] || '');
+      setCopiedTab(activeCodeTab);
+      toast({
+        title: 'Copied to clipboard',
+        description: `${activeCodeTab === 'cli' ? 'terminal.sh' : activeCodeTab === 'python' ? 'predict.py' : 'risk_parity.json'} snippet ready`,
+        type: 'success',
+      });
+      setTimeout(() => setCopiedTab(null), 1800);
+    } catch {
+      toast({ title: 'Clipboard unavailable', type: 'error' });
+    }
+  };
 
   const scrollToFaq = () => {
     const el = document.getElementById('faq-section');
@@ -130,6 +176,14 @@ export default function LandingPage({ onNavigate }) {
                 }`}
               >
                 risk_parity.json
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyCode}
+                className="ml-2 px-2.5 py-1 rounded bg-neutral-900 border border-neutral-800 hover:border-neutral-600 text-neutral-300 hover:text-white transition-colors cursor-pointer"
+                title="Copy snippet"
+              >
+                {copiedTab === activeCodeTab ? 'Copied ✓' : 'Copy'}
               </button>
             </div>
           </div>

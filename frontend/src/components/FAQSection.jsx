@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 
 const FAQ_ITEMS = [
   {
@@ -90,6 +90,20 @@ export default function FAQSection({ onNavigate }) {
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedId, setExpandedId] = useState('how-it-works');
+  const searchInputRef = useRef(null);
+
+  useEffect(() => {
+    const handleSlash = (e) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = document.activeElement?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      e.preventDefault();
+      searchInputRef.current?.focus();
+      searchInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    window.addEventListener('keydown', handleSlash);
+    return () => window.removeEventListener('keydown', handleSlash);
+  }, []);
 
   const filteredFaqs = useMemo(() => {
     return FAQ_ITEMS.filter((item) => {
@@ -146,6 +160,7 @@ export default function FAQSection({ onNavigate }) {
         {/* Minimal Search Input */}
         <div className="relative w-full sm:w-64">
           <input
+            ref={searchInputRef}
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -176,8 +191,9 @@ export default function FAQSection({ onNavigate }) {
                 {/* Accordion Question Header */}
                 <button
                   type="button"
+                  aria-expanded={isExpanded}
                   onClick={() => toggleAccordion(faq.id)}
-                  className="w-full py-5 px-3 text-left flex items-start justify-between gap-4 cursor-pointer focus:outline-none"
+                  className="w-full py-5 px-3 text-left flex items-start justify-between gap-4 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-neutral-600 rounded"
                 >
                   <div className="space-y-1.5 flex-grow">
                     <div className="flex items-center gap-2">

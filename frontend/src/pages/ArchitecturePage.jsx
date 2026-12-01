@@ -2,9 +2,8 @@ import React from 'react';
 
 export default function ArchitecturePage() {
   return (
-    <div className="space-y-8 animate-fadeIn max-w-4xl mx-auto pb-14">
-      <div className="p-8 rounded-2xl bg-white/[0.02] border border-white/[0.05] shadow-2xl shadow-black/50 backdrop-blur-xl relative overflow-hidden space-y-6">
-        <div className="absolute inset-0 rounded-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)] pointer-events-none"></div>
+    <div className="space-y-8 animate-fade-in max-w-4xl mx-auto pb-14">
+      <div className="p-8 rounded-xl bg-[#0a0a0a] border border-neutral-800 shadow-2xl relative overflow-hidden space-y-6 vercel-card-shine">
 
         <div>
           <div className="flex items-center gap-2 mb-1">

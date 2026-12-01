@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import NavBar from './components/NavBar';
+import CommandPalette from './components/CommandPalette';
+import { ToastProvider } from './components/ToastProvider';
 import LandingPage from './pages/LandingPage';
 import TerminalPage from './pages/TerminalPage';
 import IPOPage from './pages/IPOPage';
@@ -22,6 +24,8 @@ export default function App() {
   };
 
   const [activePage, setActivePage] = useState(getInitialPage);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [pendingTicker, setPendingTicker] = useState(null);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -36,8 +40,19 @@ export default function App() {
       }
     };
 
+    const handleGlobalKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+
     window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener('keydown', handleGlobalKey);
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('keydown', handleGlobalKey);
+    };
   }, []);
 
   const handleNavigate = (pageId) => {
@@ -54,7 +69,13 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleRunTickerFromPalette = (symbol) => {
+    setPendingTicker(symbol);
+    handleNavigate('terminal');
+  };
+
   return (
+    <ToastProvider>
     <div className="min-h-screen bg-black text-[#ededed] font-sans flex flex-col selection:bg-white selection:text-black relative overflow-x-hidden">
 
       {/* VERCEL SIGNATURE TOP SPOTLIGHT CONE */}
@@ -80,12 +101,29 @@ export default function App() {
       ></div>
 
       {/* FIXED TOP NAVIGATION BAR */}
-      <NavBar activePage={activePage} onNavigate={handleNavigate} />
+      <NavBar
+        activePage={activePage}
+        onNavigate={handleNavigate}
+        onOpenCommandPalette={() => setPaletteOpen(true)}
+      />
+
+      {/* GLOBAL COMMAND PALETTE (Cmd+K / Ctrl+K) */}
+      <CommandPalette
+        isOpen={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={handleNavigate}
+        onRunTicker={handleRunTickerFromPalette}
+      />
 
       {/* MAIN CONTAINER */}
       <main className="flex-grow container mx-auto px-6 pt-24 pb-10 max-w-6xl relative z-10">
         {activePage === 'home' && <LandingPage onNavigate={handleNavigate} />}
-        {activePage === 'terminal' && <TerminalPage />}
+        {activePage === 'terminal' && (
+          <TerminalPage
+            pendingTicker={pendingTicker}
+            onConsumePendingTicker={() => setPendingTicker(null)}
+          />
+        )}
         {activePage === 'ipo' && <IPOPage />}
         {activePage === 'commodities' && <CommoditiesPage />}
         {activePage === 'architecture' && <ArchitecturePage />}
@@ -218,5 +256,6 @@ export default function App() {
         </div>
       </footer>
     </div>
+    </ToastProvider>
   );
 }

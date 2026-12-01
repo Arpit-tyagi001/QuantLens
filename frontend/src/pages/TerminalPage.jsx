@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import CommandBar from '../components/CommandBar';
 import GlassCard from '../components/GlassCard';
 import PortfolioRiskCard from '../components/PortfolioRiskCard';
+import { useToast } from '../components/ToastProvider';
 import {
   fetchBatchPredictions,
   fetchPredictionLedger,
@@ -10,11 +11,23 @@ import {
 } from '../services/api';
 
 const QUICK_TICKERS = ['NVDA', 'AAPL', 'RELIANCE.NS', 'MSFT', 'TSLA', 'TCS.NS'];
+const RECENT_STORAGE_KEY = 'quantlens_recent_searches';
 
-export default function TerminalPage() {
+export default function TerminalPage({ pendingTicker, onConsumePendingTicker }) {
   const [results, setResults] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
+  const { toast } = useToast();
+
+  // Watchlist / Recent Searches from localStorage
+  const [recentBatches, setRecentBatches] = useState(() => {
+    try {
+      const saved = localStorage.getItem(RECENT_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
 
   // Multi-Asset Portfolio Risk State
   const [portfolioRiskData, setPortfolioRiskData] = useState(null);
@@ -28,6 +41,20 @@ export default function TerminalPage() {
   const [ledgerSearch, setLedgerSearch] = useState('');
   const [isReconciling, setIsReconciling] = useState(false);
   const [reconcileMessage, setReconcileMessage] = useState(null);
+
+  const saveRecentBatch = useCallback((tickers) => {
+    if (!tickers || tickers.length === 0) return;
+    const key = tickers.join(', ');
+    setRecentBatches((prev) => {
+      const next = [key, ...prev.filter((item) => item !== key)].slice(0, 5);
+      try {
+        localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  }, []);
 
   const loadLedger = async () => {
     try {
@@ -45,7 +72,7 @@ export default function TerminalPage() {
     loadLedger();
   }, []);
 
-  const handleSearch = async (tickers) => {
+  const handleSearch = useCallback(async (tickers) => {
     setIsLoading(true);
     setError(null);
     setPortfolioRiskData(null);
@@ -54,6 +81,7 @@ export default function TerminalPage() {
       const data = await fetchBatchPredictions(tickers);
       if (data && data.length > 0) {
         setResults(data);
+        saveRecentBatch(tickers);
         // Refresh ledger after new prediction is logged
         loadLedger();
 
@@ -76,11 +104,20 @@ export default function TerminalPage() {
       }
     } catch (err) {
       setResults([]);
-      setError(err?.message || 'API Connection Failed.');
+      const msg = err?.message || 'API Connection Failed.';
+      setError(msg);
+      toast({ title: 'Inference Request Failed', description: msg, type: 'error' });
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [saveRecentBatch, toast]);
+
+  useEffect(() => {
+    if (pendingTicker) {
+      handleSearch([pendingTicker]);
+      onConsumePendingTicker?.();
+    }
+  }, [pendingTicker, onConsumePendingTicker, handleSearch]);
 
   const handleQuickSelect = (ticker) => {
     handleSearch([ticker]);
@@ -165,12 +202,17 @@ export default function TerminalPage() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    toast({
+      title: 'Ledger Exported',
+      description: `Downloaded ${ledgerData.ledger.length} verified records as CSV`,
+      type: 'success',
+    });
   };
 
   return (
-    <div className="space-y-8 animate-fadeIn pb-14">
+    <div className="space-y-8 animate-fade-in pb-14">
       {/* Terminal Header */}
-      <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.05] backdrop-blur-xl shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-6 rounded-xl bg-[#0a0a0a] border border-neutral-800 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 vercel-card-shine">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
@@ -208,6 +250,23 @@ export default function TerminalPage() {
       {/* Command Bar Search */}
       <CommandBar onSearch={handleSearch} isLoading={isLoading} />
 
+      {/* Recent Watchlist Quick-Chips */}
+      {recentBatches.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-2 -mt-6 mb-4 text-xs font-mono">
+          <span className="text-[10px] uppercase tracking-wider text-neutral-500">Recent:</span>
+          {recentBatches.map((batch) => (
+            <button
+              key={batch}
+              type="button"
+              onClick={() => handleSearch(batch.split(',').map((t) => t.trim()).filter(Boolean))}
+              className="px-2.5 py-1 rounded-md bg-neutral-950 border border-neutral-800 hover:border-neutral-600 text-neutral-300 hover:text-white transition-colors cursor-pointer"
+            >
+              {batch}
+            </button>
+          ))}
+        </div>
+      )}
+
       {error && (
         <div className="text-rose-400 text-sm text-center p-3.5 rounded-xl border border-rose-900/50 bg-rose-950/20 max-w-md mx-auto backdrop-blur-md">
           {error}
@@ -219,12 +278,37 @@ export default function TerminalPage() {
         <PortfolioRiskCard riskData={portfolioRiskData} isLoading={portfolioRiskLoading} />
       )}
 
+      {/* Skeleton Loaders while running inference */}
+      {isLoading && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="p-5 rounded-xl bg-[#0a0a0a] border border-neutral-800 space-y-4 animate-pulse vercel-card-shine"
+            >
+              <div className="flex justify-between items-start">
+                <div className="space-y-2">
+                  <div className="h-6 w-24 bg-neutral-800 rounded" />
+                  <div className="h-3 w-32 bg-neutral-900 rounded" />
+                </div>
+                <div className="h-6 w-14 bg-neutral-800 rounded" />
+              </div>
+              <div className="h-7 w-28 bg-neutral-900 rounded" />
+              <div className="h-2 w-full bg-neutral-900 rounded-full" />
+              <div className="h-20 w-full bg-neutral-950 rounded-lg border border-neutral-900" />
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Individual Asset Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {results.map((item, index) => (
-          <GlassCard key={item.ticker || index} {...item} />
-        ))}
-      </div>
+      {!isLoading && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {results.map((item, index) => (
+            <GlassCard key={item.ticker || index} {...item} />
+          ))}
+        </div>
+      )}
 
       {results.length === 0 && !isLoading && !error && (
         <div className="text-center text-zinc-600 mt-12 font-mono text-sm tracking-widest uppercase">
@@ -233,8 +317,8 @@ export default function TerminalPage() {
       )}
 
       {/* Verified Prediction Ledger Section */}
-      <div className="pt-6 border-t border-white/[0.05]">
-        <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.05] backdrop-blur-xl shadow-2xl space-y-5">
+      <div className="pt-6 border-t border-neutral-800">
+        <div className="p-6 rounded-xl bg-[#0a0a0a] border border-neutral-800 shadow-2xl space-y-5 vercel-card-shine">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-1">

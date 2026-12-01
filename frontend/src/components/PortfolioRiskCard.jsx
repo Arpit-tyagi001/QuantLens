@@ -5,9 +5,9 @@ export default function PortfolioRiskCard({ riskData, isLoading }) {
 
   if (isLoading) {
     return (
-      <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.05] backdrop-blur-xl shadow-2xl animate-pulse">
-        <div className="h-6 w-48 bg-zinc-800 rounded mb-4"></div>
-        <div className="h-40 bg-zinc-900/60 rounded-xl"></div>
+      <div className="p-6 rounded-xl bg-[#0a0a0a] border border-neutral-800 shadow-2xl animate-pulse vercel-card-shine">
+        <div className="h-6 w-48 bg-neutral-800 rounded mb-4"></div>
+        <div className="h-40 bg-neutral-900/80 rounded-xl"></div>
       </div>
     );
   }
@@ -39,9 +39,7 @@ export default function PortfolioRiskCard({ riskData, isLoading }) {
   };
 
   return (
-    <div className="p-6 rounded-2xl bg-[#0a0a0d] border border-white/[0.06] backdrop-blur-xl shadow-2xl space-y-6 relative overflow-hidden animate-fadeIn">
-      {/* Subtle top glow */}
-      <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-cyan-500/50 to-transparent"></div>
+    <div className="p-6 rounded-xl bg-[#0a0a0a] border border-neutral-800 shadow-2xl space-y-6 relative overflow-hidden animate-fade-in vercel-card-shine">
 
       {/* Header & Portfolio Aggregate Metrics */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

@@ -137,9 +137,9 @@ export default function CommoditiesPage() {
   };
 
   return (
-    <div className="space-y-10 animate-fadeIn pb-14">
+    <div className="space-y-10 animate-fade-in pb-14">
       {/* 1. Header with Live Status & Refresh */}
-      <div className="p-6 sm:p-7 rounded-2xl bg-white/[0.02] border border-white/[0.05] backdrop-blur-xl shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-6 sm:p-7 rounded-xl bg-[#0a0a0a] border border-neutral-800 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 vercel-card-shine">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <span className="relative flex h-2 w-2">
@@ -200,6 +200,23 @@ export default function CommoditiesPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {loading && !data && (
+            <>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <div
+                  key={i}
+                  className="p-4 rounded-xl bg-[#0a0a0a] border border-neutral-800 space-y-3 animate-pulse vercel-card-shine"
+                >
+                  <div className="flex justify-between">
+                    <div className="h-4 w-28 bg-neutral-800 rounded" />
+                    <div className="h-4 w-12 bg-neutral-800 rounded-full" />
+                  </div>
+                  <div className="h-6 w-24 bg-neutral-900 rounded" />
+                  <div className="h-3 w-36 bg-neutral-900 rounded" />
+                </div>
+              ))}
+            </>
+          )}
           {data?.all_commodities?.map((item) => {
             const isPositive = item.change_percent >= 0;
             return (
@@ -209,13 +226,13 @@ export default function CommoditiesPage() {
                   const mapKey = item.symbol === 'GC=F' ? 'gold' : item.symbol === 'SI=F' ? 'silver' : item.symbol === 'CL=F' ? 'crude_oil' : item.symbol === 'HG=F' ? 'copper' : 'gold';
                   setSelectedChartAsset(mapKey);
                 }}
-                className={`p-4 rounded-2xl bg-white/[0.02] border transition-all duration-300 shadow-xl cursor-pointer group hover:scale-[1.01] ${
+                className={`p-4 rounded-xl bg-[#0a0a0a] border transition-all duration-300 shadow-xl cursor-pointer group hover:scale-[1.01] vercel-card-shine ${
                   (selectedChartAsset === 'gold' && item.symbol === 'GC=F') ||
                   (selectedChartAsset === 'silver' && item.symbol === 'SI=F') ||
                   (selectedChartAsset === 'crude_oil' && item.symbol === 'CL=F') ||
                   (selectedChartAsset === 'copper' && item.symbol === 'HG=F')
-                    ? 'border-amber-400/40 bg-amber-500/[0.03] shadow-[0_0_15px_rgba(245,158,11,0.1)]'
-                    : 'border-white/[0.06] hover:border-white/20'
+                    ? 'border-amber-400/50 bg-amber-500/[0.04] shadow-[0_0_15px_rgba(245,158,11,0.1)]'
+                    : 'border-neutral-800 hover:border-neutral-700'
                 }`}
               >
                 <div className="flex items-start justify-between mb-3">
@@ -262,7 +279,7 @@ export default function CommoditiesPage() {
       </section>
 
       {/* 3. REAL INTERACTIVE HISTORICAL CHART */}
-      <section className="p-6 sm:p-7 rounded-2xl bg-white/[0.02] border border-white/[0.06] shadow-2xl backdrop-blur-xl space-y-4">
+      <section className="p-6 sm:p-7 rounded-xl bg-[#0a0a0a] border border-neutral-800 shadow-2xl space-y-4 vercel-card-shine">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/[0.05] pb-4">
           <div>
             <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest block mb-1">
@@ -497,7 +514,7 @@ export default function CommoditiesPage() {
         {/* Extended Macro Ratios Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {data?.ratios?.filter((r) => r.id !== 'gold_silver').map((r) => (
-            <div key={r.id} className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.05] shadow-xl backdrop-blur-xl space-y-2">
+            <div key={r.id} className="p-5 rounded-xl bg-[#0a0a0a] border border-neutral-800 shadow-xl space-y-2 vercel-card-shine">
               <div className="flex items-center justify-between border-b border-white/[0.04] pb-2">
                 <span className="text-xs font-bold text-zinc-200">{r.name}</span>
                 <span className="text-[11px] font-mono text-cyan-400 bg-cyan-950/40 px-2 py-0.5 rounded border border-cyan-500/30">
@@ -516,7 +533,7 @@ export default function CommoditiesPage() {
       </section>
 
       {/* 5. REAL BULLION WEIGHT & TAX CONVERTER */}
-      <section className="p-6 sm:p-7 rounded-2xl bg-white/[0.02] border border-white/[0.06] shadow-2xl backdrop-blur-xl space-y-5">
+      <section className="p-6 sm:p-7 rounded-xl bg-[#0a0a0a] border border-neutral-800 shadow-2xl space-y-5 vercel-card-shine">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.05] pb-3">
           <div>
             <h3 className="text-base font-bold text-zinc-100 flex items-center gap-2">
