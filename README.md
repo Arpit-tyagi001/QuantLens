@@ -19,13 +19,12 @@
 1. [Overview: What is QuantLens?](#-overview-what-is-quantlens)
 2. [Motivation: Why Build QuantLens?](#-motivation-why-build-quantlens)
 3. [System Architecture: How It Was Built](#-system-architecture-how-it-was-built)
-4. [Step-by-Step Architectural Workflow](#-step-by-step-architectural-workflow)
-5. [Core Modules & Features](#-core-modules--features)
-6. [Empirical Backtest Audit & Results](#-empirical-backtest-audit--results)
-7. [Project Directory Layout](#-project-directory-layout)
-8. [Local Development Setup (Step-by-Step)](#-local-development-setup-step-by-step)
-9. [Verification & Testing](#-verification--testing)
-10. [Author & License](#-author--license)
+4. [Core Modules & Features](#-core-modules--features)
+5. [Empirical Backtest Audit & Results](#-empirical-backtest-audit--results)
+6. [Project Directory Layout](#-project-directory-layout)
+7. [Local Development Setup (Step-by-Step)](#-local-development-setup-step-by-step)
+8. [Verification & Testing](#-verification--testing)
+9. [Author & License](#-author--license)
 
 ---
 
@@ -38,7 +37,7 @@
 3. **Precious Metals & Macro Commodities Radar:** Ingests live COMEX futures spot prices for Gold (`GC=F`), Silver (`SI=F`), Platinum (`PL=F`), WTI Crude Oil (`CL=F`), High-Grade Copper (`HG=F`), and Natural Gas (`NG=F`), paired with live USD/INR conversions and an institutional **Gold-to-Silver Arbitrage Ratio Gauge**.
 4. **Algorithmic IPO Listing & Long-Term Valuation Suite:** Computes expected listing gains based on Grey Market Premium (GMP) elasticity, QIB/HNI subscription demand quotients, relative P/E multiples, retail allotment odds, and 1-year, 3-year, and 5-year compound growth projections.
 
-The platform is wrapped in a high-performance **FastAPI** backend with SQLite delta caching, thread-safe `TTLCache` layers, sliding-window rate limiting, and a **React 18 + Tailwind CSS** spatial UI featuring real-time market session indicators, interactive candlestick inspection HUDs, and an out-of-sample prediction ledger with automated outcome reconciliation.
+The platform is wrapped in a high-performance **FastAPI** backend with SQLite delta caching, thread-safe `TTLCache` layers, sliding-window rate limiting, and a **Vercel-inspired React 18 + Tailwind CSS** UI (`Geist` & `Geist Mono` typography) featuring a global `⌘K` / `Ctrl+K` command palette, real-time market session indicators, interactive candlestick & bullion charts, recent watchlist persistence, a searchable FAQ hub, and an out-of-sample prediction ledger with automated outcome reconciliation.
 
 ---
 
@@ -87,14 +86,15 @@ flowchart TD
         J & L & PR & REC --> O[FastAPI REST Controllers & Endpoints]
     end
 
-    subgraph Frontend Spatial UI
-        O --> P[Vite + React 18 Spatial Client]
-        P --> Q[Landing Page: 3D Animated Hero & 4 Pillars]
-        P --> R[Stock Terminal: Live Ingest & Autocomplete]
+    subgraph Frontend Vercel-Style UI
+        O --> P[Vite + React 18 Geist UI]
+        P --> Q[Landing Page: Full-Viewport Hero, Code Showcase & FAQs]
+        P --> CMD[Global Cmd+K Command Palette & Toast Stack]
+        P --> R[Stock Terminal: Live Ingest, Autocomplete & Watchlist]
         P --> PRM[Portfolio Risk Card: Correlation Heatmap]
         P --> PL[Prediction Ledger: Filter, CSV Export, Reconcile]
         P --> S[IPO Hub: Expected Gain, Lot Sizing & Projections]
-        P --> T[Commodities Radar: 30D SVG Chart & Tax Calculator]
+        P --> T[Commodities Radar: Interactive 7D/14D/30D Chart & Tax Calc]
         P --> U[Architecture Audit: Out-of-Sample Verification]
     end
 ```
@@ -125,8 +125,11 @@ flowchart TD
 * **Hover Inspection Crosshair:** Displays exact Date, Open, High, Low, Close, and % Change.
 * **RSI (14) Oscillator Sub-Chart:** Expandable relative strength panel with Overbought (70) and Oversold (30) levels.
 
-### 5. Real-Time Market Session Status in Navigation Bar
-* Displays live operational status for **NSE (India)** and **US (NYSE/NASDAQ)** markets with real-time pulsing indicators based on UTC session hours.
+### 5. Global `⌘K` Command Palette, Watchlist & Searchable FAQs
+* **Global Command Palette (`⌘K` / `Ctrl+K`):** Jump to any page (`Home`, `Terminal`, `IPO Hub`, `Precious Metals`, `Architecture`, `FAQs`) or search live company names/tickers from anywhere in the app.
+* **Recent Watchlist & Skeleton Loaders:** Automatically persists the last 5 analyzed ticker batches in `localStorage` for 1-click re-runs, paired with pulse skeleton loaders and bottom-right toast notifications.
+* **Real-Time Market Session Status:** Live operational status for **NSE (India)** and **US (NYSE/NASDAQ)** markets in the navbar based on UTC session hours.
+* **Interactive FAQ Hub (`#faq`):** Categorized, searchable FAQ accordion (`/` shortcut to focus search) with direct navigation links to every tool.
 
 ### 6. IPO Expected Listing & Valuation Suite
 * **Active IPO Presets:** Instant parameters for landmark issues alongside custom IPO valuation parameters.
@@ -135,6 +138,7 @@ flowchart TD
 
 ### 7. Precious Metals & Macro Commodities Radar
 * **Live Quotes:** Gold (24K, 22K, 18K), Silver (1kg, 10g), Platinum, WTI Crude Oil, High-Grade Copper, Natural Gas.
+* **Interactive Historical Chart (`7D` / `14D` / `30D`):** Hover or touch-drag across trading days with a precision crosshair, glowing active point, and floating price/delta tooltip.
 * **Gold-to-Silver Arbitrage Ratio Gauge:** Indicates whether Silver is in an accumulation zone ($>80.0$).
 * **Physical Bullion Calculator:** Computes landed purchase costs with statutory customs duty (6% post-July 2024 budget rate) and 3% GST.
 
@@ -188,21 +192,27 @@ QuantLens/
 │   ├── backtest.py                  # Transaction-cost-adjusted final exam evaluator
 │   └── saved_models/
 │       └── pipeline.joblib          # Trained CalibratedClassifierCV artifact
-├── frontend/                        # React 18 Spatial UI (Vite + Tailwind CSS)
+├── frontend/                        # React 18 Vercel-Style UI (Vite + Tailwind CSS)
+│   ├── public/
+│   │   ├── quantlens_logo.svg       # Tightly-cropped transparent brand emblem
+│   │   └── quantlens_favicon.svg    # Square vector favicon
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── NavBar.jsx           # Top navigation with live market session indicators
+│   │   │   ├── NavBar.jsx           # Top navigation with live market sessions & Cmd+K trigger
+│   │   │   ├── CommandPalette.jsx   # Global Cmd+K / Ctrl+K navigation & ticker launcher
+│   │   │   ├── ToastProvider.jsx    # Bottom-right toast notification system
 │   │   │   ├── CommandBar.jsx       # Interactive search with live autocomplete
 │   │   │   ├── GlassCard.jsx        # Stock card with 15D/30D/45D chart & RSI(14)
 │   │   │   ├── PortfolioRiskCard.jsx# Cross-asset correlation heatmap & Risk Parity
 │   │   │   ├── CommodityTicker.jsx  # Live precious metals ticker strip
 │   │   │   ├── GoldSilverRatioCard.jsx # Macro ratio gauge
-│   │   │   └── IPOPredictor.jsx     # Comprehensive IPO simulator & lot sizing
+│   │   │   ├── IPOPredictor.jsx     # Comprehensive IPO simulator & lot sizing
+│   │   │   └── FAQSection.jsx       # Categorized & searchable FAQ accordion
 │   │   ├── pages/
-│   │   │   ├── LandingPage.jsx      # 3D animated hero landing page (4 Pillars)
-│   │   │   ├── TerminalPage.jsx     # Stock ML & Portfolio Risk workspace
+│   │   │   ├── LandingPage.jsx      # Full-viewport hero, CLI showcase, bento grid & FAQs
+│   │   │   ├── TerminalPage.jsx     # Stock ML, Watchlist & Portfolio Risk workspace
 │   │   │   ├── IPOPage.jsx          # IPO valuation hub
-│   │   │   ├── CommoditiesPage.jsx  # Real commodities suite & SVG charts
+│   │   │   ├── CommoditiesPage.jsx  # Interactive 7D/14D/30D bullion charts & tax calculator
 │   │   │   └── ArchitecturePage.jsx # Quantitative audit & methodology
 │   │   └── services/
 │   │       └── api.js               # Frontend REST client
