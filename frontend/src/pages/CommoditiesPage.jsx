@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { fetchLiveCommodities, convertBullion } from '../services/api';
 import GoldSilverRatioCard from '../components/GoldSilverRatioCard';
 
@@ -9,6 +9,9 @@ export default function CommoditiesPage() {
 
   // Selected chart asset: 'gold' | 'silver' | 'crude_oil' | 'copper' | 'usdinr'
   const [selectedChartAsset, setSelectedChartAsset] = useState('gold');
+  const [chartRange, setChartRange] = useState(30); // 7 | 14 | 30
+  const [hoveredIndex, setHoveredIndex] = useState(null);
+  const chartContainerRef = useRef(null);
 
   // Bullion Calculator State
   const [calcMetal, setCalcMetal] = useState('gold');
@@ -75,29 +78,63 @@ export default function CommoditiesPage() {
     };
   }, [calcMetal, calcWeight, calcUnit, calcKarat]);
 
-  // Extract chart points for selected asset
-  const historySeries = data?.history_30d?.[selectedChartAsset] || [];
+  // Reset hover when switching asset or timeframe
+  useEffect(() => {
+    setHoveredIndex(null);
+  }, [selectedChartAsset, chartRange]);
+
+  // Extract chart points for selected asset & timeframe
+  const fullHistorySeries = data?.history_30d?.[selectedChartAsset] || [];
+  const historySeries = fullHistorySeries.slice(-chartRange);
   const prices = historySeries.map((p) => p.price);
   const minPrice = prices.length ? Math.min(...prices) : 0;
   const maxPrice = prices.length ? Math.max(...prices) : 1;
+  const midPrice = (minPrice + maxPrice) / 2;
   const firstPrice = prices.length ? prices[0] : 0;
   const lastPrice = prices.length ? prices[prices.length - 1] : 0;
-  const periodReturnPct = firstPrice > 0 ? (((lastPrice - firstPrice) / firstPrice) * 100).toFixed(2) : 0;
+  const periodReturnPct = firstPrice > 0 ? (((lastPrice - firstPrice) / firstPrice) * 100).toFixed(2) : '0.00';
+  const unitPrefix = selectedChartAsset === 'usdinr' ? '₹' : '$';
 
-  // Generate SVG path for 30-day historical line chart
+  // Generate aligned percentage & SVG coordinates for interactive chart
   const chartWidth = 700;
-  const chartHeight = 180;
-  const padding = 20;
+  const chartHeight = 200;
 
-  const points = historySeries.map((p, index) => {
-    const x = padding + (index / Math.max(1, historySeries.length - 1)) * (chartWidth - padding * 2);
-    const y = chartHeight - padding - ((p.price - minPrice) / Math.max(0.001, maxPrice - minPrice)) * (chartHeight - padding * 2);
-    return `${x},${y}`;
+  const chartPoints = historySeries.map((p, index) => {
+    const xPct = historySeries.length > 1 ? (index / (historySeries.length - 1)) * 100 : 50;
+    const yNorm = (p.price - minPrice) / Math.max(0.0001, maxPrice - minPrice);
+    const yPct = 90 - yNorm * 80; // 10% top/bottom padding
+    const x = (xPct / 100) * chartWidth;
+    const y = (yPct / 100) * chartHeight;
+    return { ...p, index, xPct, yPct, x, y };
   });
+
+  const points = chartPoints.map((pt) => `${pt.x},${pt.y}`);
   const svgLinePath = points.length > 0 ? `M ${points.join(' L ')}` : '';
-  const svgAreaPath = points.length > 0
-    ? `M ${points[0]} L ${points.join(' L ')} L ${chartWidth - padding},${chartHeight - padding} L ${padding},${chartHeight - padding} Z`
-    : '';
+  const svgAreaPath =
+    points.length > 0
+      ? `M ${chartPoints[0].x},${chartHeight} L ${points.join(' L ')} L ${chartPoints[chartPoints.length - 1].x},${chartHeight} Z`
+      : '';
+
+  const activePoint =
+    hoveredIndex !== null && chartPoints[hoveredIndex]
+      ? chartPoints[hoveredIndex]
+      : chartPoints.length > 0
+      ? chartPoints[chartPoints.length - 1]
+      : null;
+
+  const activeDeltaPct =
+    activePoint && firstPrice > 0
+      ? (((activePoint.price - firstPrice) / firstPrice) * 100).toFixed(2)
+      : '0.00';
+
+  const handleChartPointer = (clientX) => {
+    if (!chartContainerRef.current || chartPoints.length === 0) return;
+    const rect = chartContainerRef.current.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const relX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const idx = Math.round(relX * (chartPoints.length - 1));
+    setHoveredIndex(idx);
+  };
 
   return (
     <div className="space-y-10 animate-fadeIn pb-14">
@@ -224,12 +261,12 @@ export default function CommoditiesPage() {
         </div>
       </section>
 
-      {/* 3. REAL 30-DAY INTERACTIVE HISTORICAL CHART */}
+      {/* 3. REAL INTERACTIVE HISTORICAL CHART */}
       <section className="p-6 sm:p-7 rounded-2xl bg-white/[0.02] border border-white/[0.06] shadow-2xl backdrop-blur-xl space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.05] pb-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/[0.05] pb-4">
           <div>
             <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest block mb-1">
-              Historical Verification • 30-Day Trend
+              Historical Verification &bull; {chartRange}-Day Interactive Trend
             </span>
             <h3 className="text-lg font-bold text-zinc-100 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
@@ -241,89 +278,202 @@ export default function CommoditiesPage() {
             </h3>
           </div>
 
-          {/* Asset Switcher Pills */}
-          <div className="flex items-center gap-1.5 bg-black/40 p-1 rounded-xl border border-white/5 overflow-x-auto scrollbar-none">
-            {[
-              { id: 'gold', label: 'Gold' },
-              { id: 'silver', label: 'Silver' },
-              { id: 'crude_oil', label: 'Crude Oil' },
-              { id: 'copper', label: 'Copper' },
-              { id: 'usdinr', label: 'USD/INR' },
-            ].map((a) => (
-              <button
-                key={a.id}
-                onClick={() => setSelectedChartAsset(a.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all ${
-                  selectedChartAsset === a.id
-                    ? 'bg-zinc-800 text-amber-300 border border-zinc-700 shadow-sm'
-                    : 'text-zinc-500 hover:text-zinc-300'
-                }`}
-              >
-                {a.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Timeframe Switcher */}
+            <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/5 font-mono text-xs">
+              {[7, 14, 30].map((days) => (
+                <button
+                  key={days}
+                  type="button"
+                  onClick={() => setChartRange(days)}
+                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                    chartRange === days
+                      ? 'bg-zinc-800 text-emerald-300 border border-zinc-700 shadow-sm'
+                      : 'text-zinc-500 hover:text-zinc-300'
+                  }`}
+                >
+                  {days}D
+                </button>
+              ))}
+            </div>
+
+            {/* Asset Switcher Pills */}
+            <div className="flex items-center gap-1.5 bg-black/40 p-1 rounded-xl border border-white/5 overflow-x-auto scrollbar-none">
+              {[
+                { id: 'gold', label: 'Gold' },
+                { id: 'silver', label: 'Silver' },
+                { id: 'crude_oil', label: 'Crude Oil' },
+                { id: 'copper', label: 'Copper' },
+                { id: 'usdinr', label: 'USD/INR' },
+              ].map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => setSelectedChartAsset(a.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all cursor-pointer ${
+                    selectedChartAsset === a.id
+                      ? 'bg-zinc-800 text-amber-300 border border-zinc-700 shadow-sm'
+                      : 'text-zinc-500 hover:text-zinc-300'
+                  }`}
+                >
+                  {a.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Chart Header Stats */}
-        <div className="flex items-baseline justify-between text-xs font-mono pt-1">
-          <div className="space-x-3">
-            <span className="text-zinc-400">Latest: <strong className="text-zinc-100 font-bold">${lastPrice}</strong></span>
-            <span className="text-zinc-500">Range: ${minPrice.toFixed(1)} – ${maxPrice.toFixed(1)}</span>
+        {/* Interactive Chart Header HUD */}
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs font-mono pt-1">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="text-zinc-400">
+              {hoveredIndex !== null ? 'Selected:' : 'Latest:'}{' '}
+              <strong className="text-zinc-100 font-bold">
+                {unitPrefix}{activePoint ? activePoint.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : lastPrice}
+              </strong>
+            </span>
+            {activePoint?.date && (
+              <span className="text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded text-[11px]">
+                {activePoint.date}
+              </span>
+            )}
+            <span className="text-zinc-500">
+              Range: {unitPrefix}{minPrice.toFixed(2)} – {unitPrefix}{maxPrice.toFixed(2)}
+            </span>
           </div>
 
-          <div className={`font-bold ${parseFloat(periodReturnPct) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-            30D Return: {parseFloat(periodReturnPct) >= 0 ? '+' : ''}{periodReturnPct}%
+          <div className={`font-bold ${parseFloat(hoveredIndex !== null ? activeDeltaPct : periodReturnPct) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+            {hoveredIndex !== null ? 'Delta vs Start:' : `${chartRange}D Return:`}{' '}
+            {parseFloat(hoveredIndex !== null ? activeDeltaPct : periodReturnPct) >= 0 ? '+' : ''}
+            {hoveredIndex !== null ? activeDeltaPct : periodReturnPct}%
           </div>
         </div>
 
-        {/* Real SVG Area & Line Chart */}
-        <div className="w-full overflow-hidden pt-2">
-          {historySeries.length > 0 ? (
-            <svg
-              viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-              className="w-full h-44 overflow-visible"
-              preserveAspectRatio="none"
-            >
-              <defs>
-                <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.25" />
-                  <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
+        {/* Interactive SVG + Overlay Chart */}
+        <div className="w-full pt-2">
+          {chartPoints.length > 0 ? (
+            <div className="flex gap-3">
+              {/* Y-Axis Scale Labels */}
+              <div className="hidden sm:flex flex-col justify-between py-3 text-[10px] font-mono text-zinc-500 text-right w-14 shrink-0 select-none">
+                <span>{unitPrefix}{maxPrice.toFixed(1)}</span>
+                <span>{unitPrefix}{midPrice.toFixed(1)}</span>
+                <span>{unitPrefix}{minPrice.toFixed(1)}</span>
+              </div>
 
-              {/* Grid Lines */}
-              <line x1={padding} y1={padding} x2={chartWidth - padding} y2={padding} stroke="rgba(255,255,255,0.05)" strokeDasharray="4 4" />
-              <line x1={padding} y1={chartHeight / 2} x2={chartWidth - padding} y2={chartHeight / 2} stroke="rgba(255,255,255,0.05)" strokeDasharray="4 4" />
-              <line x1={padding} y1={chartHeight - padding} x2={chartWidth - padding} y2={chartHeight - padding} stroke="rgba(255,255,255,0.05)" strokeDasharray="4 4" />
+              <div className="flex-1 space-y-2">
+                {/* Interactive Plot Area */}
+                <div
+                  ref={chartContainerRef}
+                  onMouseMove={(e) => handleChartPointer(e.clientX)}
+                  onMouseLeave={() => setHoveredIndex(null)}
+                  onTouchStart={(e) => {
+                    if (e.touches?.[0]) handleChartPointer(e.touches[0].clientX);
+                  }}
+                  onTouchMove={(e) => {
+                    if (e.touches?.[0]) handleChartPointer(e.touches[0].clientX);
+                  }}
+                  onTouchEnd={() => setHoveredIndex(null)}
+                  className="relative w-full h-52 cursor-crosshair select-none touch-none"
+                >
+                  <svg
+                    viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+                    className="w-full h-full overflow-visible"
+                    preserveAspectRatio="none"
+                  >
+                    <defs>
+                      <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.28" />
+                        <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.0" />
+                      </linearGradient>
+                    </defs>
 
-              {/* Area fill */}
-              <path d={svgAreaPath} fill="url(#chartGrad)" />
+                    {/* Grid Lines aligned with 10% / 50% / 90% */}
+                    <line x1={0} y1={chartHeight * 0.1} x2={chartWidth} y2={chartHeight * 0.1} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 4" />
+                    <line x1={0} y1={chartHeight * 0.5} x2={chartWidth} y2={chartHeight * 0.5} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 4" />
+                    <line x1={0} y1={chartHeight * 0.9} x2={chartWidth} y2={chartHeight * 0.9} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 4" />
 
-              {/* Line path */}
-              <path
-                d={svgLinePath}
-                fill="none"
-                stroke="#f59e0b"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+                    {/* Area fill */}
+                    <path d={svgAreaPath} fill="url(#chartGrad)" />
 
-              {/* End Point Dot */}
-              {points.length > 0 && (
-                <circle
-                  cx={parseFloat(points[points.length - 1].split(',')[0])}
-                  cy={parseFloat(points[points.length - 1].split(',')[1])}
-                  r="4"
-                  fill="#f59e0b"
-                  stroke="#ffffff"
-                  strokeWidth="1.5"
-                />
-              )}
-            </svg>
+                    {/* Line path */}
+                    <path
+                      d={svgLinePath}
+                      fill="none"
+                      stroke="#f59e0b"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </svg>
+
+                  {/* Precision HTML Overlay: Crosshair, Active Ring & Tooltip (no SVG aspect distortion) */}
+                  {activePoint && (
+                    <>
+                      {/* Vertical Crosshair */}
+                      {hoveredIndex !== null && (
+                        <div
+                          className="absolute top-0 bottom-0 w-px border-l border-dashed border-amber-400/50 pointer-events-none"
+                          style={{ left: `${activePoint.xPct}%` }}
+                        />
+                      )}
+
+                      {/* Horizontal Guide */}
+                      {hoveredIndex !== null && (
+                        <div
+                          className="absolute left-0 right-0 h-px border-t border-dashed border-white/10 pointer-events-none"
+                          style={{ top: `${activePoint.yPct}%` }}
+                        />
+                      )}
+
+                      {/* Active Point Dot + Glow */}
+                      <div
+                        className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                        style={{ left: `${activePoint.xPct}%`, top: `${activePoint.yPct}%` }}
+                      >
+                        {hoveredIndex !== null && (
+                          <span className="absolute -inset-2 rounded-full bg-amber-400/25 animate-ping" />
+                        )}
+                        <span className="relative block w-3 h-3 rounded-full bg-amber-400 border-2 border-white shadow-[0_0_12px_rgba(245,158,11,0.9)]" />
+                      </div>
+
+                      {/* Floating Hover Tooltip */}
+                      {hoveredIndex !== null && (
+                        <div
+                          className={`absolute z-30 pointer-events-none px-3 py-2 rounded-lg bg-neutral-950/95 border border-neutral-700/80 shadow-2xl backdrop-blur-md text-[11px] font-mono whitespace-nowrap transition-transform duration-75 ${
+                            activePoint.xPct > 70
+                              ? '-translate-x-full -ml-3'
+                              : activePoint.xPct < 30
+                              ? 'translate-x-0 ml-3'
+                              : '-translate-x-1/2'
+                          } ${activePoint.yPct < 30 ? 'translate-y-3' : '-translate-y-full -mt-3'}`}
+                          style={{ left: `${activePoint.xPct}%`, top: `${activePoint.yPct}%` }}
+                        >
+                          <div className="text-zinc-400 text-[10px] mb-0.5">{activePoint.date}</div>
+                          <div className="text-white font-bold text-xs">
+                            {unitPrefix}{activePoint.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </div>
+                          <div className={`text-[10px] font-semibold ${parseFloat(activeDeltaPct) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                            {parseFloat(activeDeltaPct) >= 0 ? '+' : ''}{activeDeltaPct}% vs {chartRange}D start
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                {/* X-Axis Date Labels */}
+                <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500 pt-1 border-t border-white/[0.04] select-none">
+                  <span>{chartPoints[0]?.date}</span>
+                  <span className="hidden sm:inline">
+                    {chartPoints[Math.floor(chartPoints.length / 2)]?.date}
+                  </span>
+                  <span>{chartPoints[chartPoints.length - 1]?.date}</span>
+                </div>
+              </div>
+            </div>
           ) : (
-            <div className="h-40 flex items-center justify-center text-xs font-mono text-zinc-600">
+            <div className="h-44 flex items-center justify-center text-xs font-mono text-zinc-600">
               Loading verified market candle history...
             </div>
           )}

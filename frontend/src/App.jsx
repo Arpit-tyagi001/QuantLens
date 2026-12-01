@@ -99,8 +99,8 @@ export default function App() {
             {/* Col 1: Brand & Status */}
             <div className="col-span-2 space-y-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-6 h-6 rounded bg-neutral-900 border border-neutral-800 flex items-center justify-center">
-                  <img src="/quantlens_favicon.svg" alt="QuantLens" className="w-3.5 h-3.5 object-contain" />
+                <div className="w-6 h-6 rounded bg-black border border-neutral-800 flex items-center justify-center overflow-hidden shrink-0">
+                  <img src="/quantlens_favicon.svg" alt="QuantLens" className="w-full h-full object-contain scale-110" />
                 </div>
                 <span className="font-semibold text-white tracking-tight text-sm">QuantLens</span>
               </div>

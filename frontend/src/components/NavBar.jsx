@@ -52,11 +52,11 @@ export default function NavBar({ activePage, onNavigate }) {
             className="flex items-center gap-2.5 cursor-pointer group text-left focus:outline-none"
           >
             {/* Vercel Geometric / QuantLens Shield */}
-            <div className="relative flex items-center justify-center w-7 h-7 rounded-md bg-neutral-900 border border-neutral-800 group-hover:border-neutral-600 transition-colors">
+            <div className="relative flex items-center justify-center w-8 h-8 rounded-lg bg-black border border-neutral-800 group-hover:border-neutral-600 transition-colors overflow-hidden shrink-0">
               <img
                 src="/quantlens_favicon.svg"
                 alt="QuantLens Emblem"
-                className="w-4 h-4 object-contain filter group-hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.4)] transition-all"
+                className="w-full h-full object-contain scale-110 filter group-hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.4)] transition-all"
               />
             </div>
             <span className="font-semibold text-white tracking-tight text-sm">
