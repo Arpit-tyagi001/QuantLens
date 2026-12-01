@@ -11,15 +11,15 @@ export default function LandingPage({ onNavigate }) {
   };
 
   return (
-    <div className="space-y-24 animate-fade-in pb-16">
+    <div className="space-y-16 sm:space-y-20 animate-fade-in pb-4">
 
       {/* 1. VERCEL-STYLE HERO SECTION */}
-      <section className="relative flex flex-col items-center text-center pt-8 sm:pt-14">
+      <section className="relative flex flex-col items-center text-center pt-2 sm:pt-6">
 
         {/* Vercel Changelog / Announcement Pill */}
         <button
           onClick={() => onNavigate('architecture')}
-          className="group inline-flex items-center gap-2 mb-8 px-3.5 py-1.5 rounded-full bg-neutral-950 border border-neutral-800 hover:border-neutral-700 transition-all text-xs font-mono text-neutral-300 shadow-[0_0_15px_rgba(0,0,0,0.5)]"
+          className="group inline-flex items-center gap-2 mb-6 px-3.5 py-1.5 rounded-full bg-neutral-950/90 border border-neutral-800 hover:border-neutral-700 transition-all text-xs font-mono text-neutral-300 shadow-[0_0_15px_rgba(0,0,0,0.5)]"
         >
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
           <span>QuantLens v2.5 — Institutional Walk-Forward Engine</span>
@@ -27,14 +27,14 @@ export default function LandingPage({ onNavigate }) {
         </button>
 
         {/* Brand Emblem & Vercel Headline */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-8 mb-6">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 mb-5">
           <img
             src="/quantlens_logo.svg"
             alt="QuantLens Emblem"
-            className="h-16 sm:h-24 lg:h-28 w-auto object-contain shrink-0 drop-shadow-[0_0_28px_rgba(16,185,129,0.22)] hover:scale-105 transition-transform duration-300"
+            className="h-14 sm:h-20 lg:h-24 w-auto object-contain shrink-0 drop-shadow-[0_0_28px_rgba(16,185,129,0.22)] hover:scale-105 transition-transform duration-300"
           />
 
-          <h1 className="text-5xl sm:text-7xl lg:text-8xl font-bold tracking-tighter leading-[1.05] text-center sm:text-left">
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tighter leading-[1.08] text-center sm:text-left">
             <span className="block text-transparent bg-clip-text bg-gradient-to-b from-white via-neutral-100 to-neutral-400">
               The Quant Platform
             </span>
@@ -44,12 +44,12 @@ export default function LandingPage({ onNavigate }) {
           </h1>
         </div>
 
-        <p className="text-base sm:text-lg text-neutral-400 max-w-2xl mx-auto leading-relaxed mb-8 tracking-tight font-normal">
+        <p className="text-sm sm:text-base text-neutral-400 max-w-2xl mx-auto leading-relaxed mb-7 tracking-tight font-normal">
           Empowering quantitative traders with zero-leakage walk-forward machine learning, cross-asset risk parity matrices, and algorithmic bullion tariff arbitrage.
         </p>
 
         {/* Vercel Primary & Secondary Action Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-3.5 mb-14 z-20">
+        <div className="flex flex-wrap items-center justify-center gap-3 mb-12 z-20">
           <button
             onClick={() => onNavigate('terminal')}
             className="px-5 py-2.5 rounded-md bg-white text-black hover:bg-neutral-200 font-medium text-sm transition-all shadow-[0_0_20px_rgba(255,255,255,0.18)] hover:shadow-[0_0_30px_rgba(255,255,255,0.3)] flex items-center gap-2 cursor-pointer"
@@ -183,7 +183,7 @@ print(f"Optimal Allocation: {sizer.compute():.2%}")`}</code>
       </section>
 
       {/* 3. VERCEL METRICS STRIP */}
-      <section className="border-y border-neutral-800 bg-neutral-950/60 py-8">
+      <section className="rounded-xl border border-neutral-800/80 bg-[#0a0a0a]/80 backdrop-blur-sm py-7 px-6 vercel-card-shine">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
           <div className="space-y-1">
             <div className="text-3xl font-bold tracking-tight text-white font-mono">8,700+</div>

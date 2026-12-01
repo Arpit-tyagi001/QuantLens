@@ -83,7 +83,7 @@ export default function App() {
       <NavBar activePage={activePage} onNavigate={handleNavigate} />
 
       {/* MAIN CONTAINER */}
-      <main className="flex-grow container mx-auto px-6 pt-24 py-12 max-w-6xl relative z-10">
+      <main className="flex-grow container mx-auto px-6 pt-24 pb-10 max-w-6xl relative z-10">
         {activePage === 'home' && <LandingPage onNavigate={handleNavigate} />}
         {activePage === 'terminal' && <TerminalPage />}
         {activePage === 'ipo' && <IPOPage />}
@@ -92,7 +92,7 @@ export default function App() {
       </main>
 
       {/* VERCEL SITEMAP FOOTER */}
-      <footer className="border-t border-[#222222] bg-black/90 backdrop-blur-xl mt-auto relative z-10 pt-16 pb-12">
+      <footer className="border-t border-[#222222] bg-black/90 backdrop-blur-xl mt-auto relative z-10 pt-12 pb-10">
         <div className="container mx-auto px-6 max-w-6xl">
           {/* Top Grid */}
           <div className="grid grid-cols-2 md:grid-cols-5 gap-10 pb-12 border-b border-[#1f1f1f]">
