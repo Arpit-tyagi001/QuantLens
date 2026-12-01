@@ -27,14 +27,12 @@ export default function LandingPage({ onNavigate }) {
         </button>
 
         {/* Brand Emblem & Vercel Headline */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-7 mb-6">
-          <div className="relative flex items-center justify-center w-20 h-20 sm:w-28 sm:h-28 lg:w-32 lg:h-32 rounded-2xl sm:rounded-3xl bg-black border border-neutral-800 shadow-[0_0_40px_rgba(16,185,129,0.14)] overflow-hidden shrink-0 group">
-            <img
-              src="/quantlens_favicon.svg"
-              alt="QuantLens Emblem"
-              className="w-full h-full object-contain scale-110 group-hover:scale-125 transition-transform duration-300"
-            />
-          </div>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-8 mb-6">
+          <img
+            src="/quantlens_logo.svg"
+            alt="QuantLens Emblem"
+            className="h-16 sm:h-24 lg:h-28 w-auto object-contain shrink-0 drop-shadow-[0_0_28px_rgba(16,185,129,0.22)] hover:scale-105 transition-transform duration-300"
+          />
 
           <h1 className="text-5xl sm:text-7xl lg:text-8xl font-bold tracking-tighter leading-[1.05] text-center sm:text-left">
             <span className="block text-transparent bg-clip-text bg-gradient-to-b from-white via-neutral-100 to-neutral-400">
