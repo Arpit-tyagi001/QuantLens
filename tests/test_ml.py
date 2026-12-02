@@ -128,3 +128,15 @@ def test_probabilities_to_signal_thresholds():
     probs = np.array([0.55, 0.70, 0.50, 0.45, 0.20])
     signals = probabilities_to_signal(probs)
     assert list(signals) == [1.0, 1.0, 0.0, -1.0, -1.0]
+
+
+def test_calculate_kelly_size_volatility_scaling():
+    from app.services.predict_service import calculate_kelly_size
+
+    # Neutral band remains 0.0
+    assert calculate_kelly_size(0.52, volatility=0.02) == 0.0
+
+    # Baseline low-vol allocation vs high-vol regime scaling
+    base_alloc = calculate_kelly_size(0.65, volatility=0.01)
+    high_vol_alloc = calculate_kelly_size(0.65, volatility=0.04)
+    assert base_alloc > high_vol_alloc > 0.0

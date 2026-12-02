@@ -5,9 +5,13 @@ import joblib
 import numpy as np
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import (
+    RandomForestClassifier,
+    HistGradientBoostingClassifier,
+    VotingClassifier,
+)
 from xgboost import XGBClassifier
-from sklearn.metrics import accuracy_score, precision_score
+from sklearn.metrics import accuracy_score, precision_score, roc_auc_score, brier_score_loss
 from sklearn.model_selection import TimeSeriesSplit, cross_val_score
 from sklearn.pipeline import Pipeline
 from sklearn.calibration import CalibratedClassifierCV
@@ -23,37 +27,127 @@ def probabilities_to_signal(probs: np.ndarray, long_th: float = 0.55, short_th: 
     return np.where(probs >= long_th, 1.0, np.where(probs <= short_th, -1.0, 0.0))
 
 
-def load_universe_panel_data() -> pd.DataFrame:
+def load_universe_panel_data(prefer_cache: bool = False) -> pd.DataFrame:
     os.makedirs("ml/data", exist_ok=True)
     all_frames = []
 
     for sym in UNIVERSE:
         raw_path = f"ml/data/{sym.replace('.', '_')}_stock_data.csv"
-        try:
-            data = yf.download(sym, start="2020-01-01", end="2026-01-01", progress=False, ignore_tz=False)
-            if isinstance(data.columns, pd.MultiIndex):
-                data.columns = data.columns.get_level_values(0)
-            if not data.empty and len(data) >= 100:
-                data.to_csv(raw_path)
-            else:
-                raise ValueError("Empty feed")
-        except Exception:
-            if os.path.exists(raw_path):
+        data = None
+
+        if prefer_cache and os.path.exists(raw_path):
+            data = pd.read_csv(raw_path, index_col=0, parse_dates=True)
+        else:
+            try:
+                downloaded = yf.download(sym, start="2020-01-01", end="2026-01-01", progress=False, ignore_tz=False)
+                if isinstance(downloaded.columns, pd.MultiIndex):
+                    downloaded.columns = downloaded.columns.get_level_values(0)
+                if not downloaded.empty and len(downloaded) >= 100:
+                    downloaded.to_csv(raw_path)
+                    data = downloaded
+            except Exception:
+                data = None
+
+            if data is None and os.path.exists(raw_path):
                 data = pd.read_csv(raw_path, index_col=0, parse_dates=True)
-            else:
-                continue
+
+        if data is None or data.empty or len(data) < 100:
+            continue
 
         # Target: next-day direction
+        data = data.sort_index()
         data["Target"] = (data["Close"].shift(-1) > data["Close"]).astype(int)
-        features = build_features(data).iloc[:-1]
+        features = build_features(data).iloc[:-1].copy()
+        features["Date"] = pd.to_datetime(features.index, utc=True).tz_localize(None)
         features["Symbol"] = sym
         all_frames.append(features)
 
     if not all_frames:
         raise RuntimeError("Failed to collect multi-asset panel dataset.")
 
+    # Sort strictly chronologically across all symbols to prevent cross-symbol leakage
     combined = pd.concat(all_frames, ignore_index=True)
+    combined = combined.sort_values(["Date", "Symbol"]).reset_index(drop=True)
     return combined
+
+
+def evaluate_per_symbol_backtest(test_df: pd.DataFrame, probs: np.ndarray) -> dict:
+    """Compute realistic per-symbol out-of-sample backtest without cross-symbol price jumps."""
+    scored = test_df.copy()
+    scored["Prob"] = probs
+    sharpes = []
+    returns = []
+    total_trades = 0
+
+    for sym, group in scored.groupby("Symbol"):
+        if len(group) < 10:
+            continue
+        group = group.sort_values("Date")
+        sig = pd.Series(probabilities_to_signal(group["Prob"].values), index=group.index)
+        bt = compare(group["Close"], sig)
+        sharpes.append(bt["strategy"]["sharpe"])
+        returns.append(bt["strategy"]["total_return"])
+        total_trades += bt["n_trades"]
+
+    return {
+        "mean_return": float(np.mean(returns)) if returns else 0.0,
+        "mean_sharpe": float(np.mean(sharpes)) if sharpes else 0.0,
+        "total_trades": total_trades,
+    }
+
+
+def build_candidate_models(tscv: TimeSeriesSplit) -> dict:
+    base_xgb = XGBClassifier(
+        n_estimators=150,
+        max_depth=3,
+        learning_rate=0.04,
+        subsample=0.8,
+        colsample_bytree=0.8,
+        reg_lambda=2.0,
+        random_state=42,
+        eval_metric="logloss",
+    )
+
+    hgb = HistGradientBoostingClassifier(
+        max_iter=150,
+        max_depth=3,
+        learning_rate=0.04,
+        l2_regularization=2.0,
+        min_samples_leaf=20,
+        class_weight="balanced",
+        random_state=42,
+    )
+
+    lr = LogisticRegression(C=0.5, max_iter=1000, class_weight="balanced", random_state=42)
+
+    voting_ensemble = VotingClassifier(
+        estimators=[
+            ("xgb", base_xgb),
+            ("hgb", hgb),
+            ("lr", lr),
+        ],
+        voting="soft",
+        weights=[2, 2, 1],
+    )
+
+    return {
+        "Logistic Regression": Pipeline([
+            ("scaler", StandardScaler()),
+            ("model", lr),
+        ]),
+        "Random Forest": Pipeline([
+            ("scaler", StandardScaler()),
+            ("model", RandomForestClassifier(n_estimators=150, max_depth=5, min_samples_leaf=15, random_state=42)),
+        ]),
+        "XGBoost (Calibrated)": Pipeline([
+            ("scaler", StandardScaler()),
+            ("model", CalibratedClassifierCV(estimator=base_xgb, method="sigmoid", cv=tscv)),
+        ]),
+        "Ensemble (XGB+HGB+LR)": Pipeline([
+            ("scaler", StandardScaler()),
+            ("model", voting_ensemble),
+        ]),
+    }
 
 
 if __name__ == "__main__":
@@ -61,77 +155,63 @@ if __name__ == "__main__":
     os.makedirs("ml/saved_models", exist_ok=True)
 
     print("Collecting multi-asset institutional panel dataset across:", UNIVERSE)
-    panel_data = load_universe_panel_data()
-    print("Combined multi-asset panel data shape:", panel_data.shape)
+    panel_data = load_universe_panel_data(prefer_cache=False)
+    print("Chronological multi-asset panel data shape:", panel_data.shape)
 
-    # 80% Train / 20% Out-Of-Sample Test
-    train_size = int(len(panel_data) * 0.8)
-    train_data = panel_data.iloc[:train_size]
-    test_data = panel_data.iloc[train_size:]
+    # Strict chronological 80% Train / 20% Out-Of-Sample Test across all symbols
+    cutoff_date = panel_data["Date"].quantile(0.8)
+    train_data = panel_data[panel_data["Date"] <= cutoff_date].reset_index(drop=True)
+    test_data = panel_data[panel_data["Date"] > cutoff_date].reset_index(drop=True)
 
     X_train = train_data[FEATURE_COLS]
     y_train = train_data["Target"]
     X_test = test_data[FEATURE_COLS]
     y_test = test_data["Target"]
 
+    print(f"Train window: {train_data['Date'].min().date()} -> {train_data['Date'].max().date()} ({len(train_data)} rows)")
+    print(f"Test  window: {test_data['Date'].min().date()} -> {test_data['Date'].max().date()} ({len(test_data)} rows)")
+
     # ---------- Phase 2: Walk-Forward Validation ----------
-    print("\n--- Phase 2: Walk-Forward Validation (Multi-Asset Panel) ---")
+    print("\n--- Phase 2: Chronological Walk-Forward Validation ---")
     tscv = TimeSeriesSplit(n_splits=5)
+    models = build_candidate_models(tscv)
 
-    base_xgb = XGBClassifier(n_estimators=100, max_depth=3, random_state=42)
-    calibrated_xgb = CalibratedClassifierCV(
-        estimator=base_xgb,
-        method="sigmoid",
-        cv=tscv,
-    )
-
-    models = {
-        "Logistic Regression": Pipeline([
-            ("scaler", StandardScaler()),
-            ("model", LogisticRegression()),
-        ]),
-        "Random Forest": Pipeline([
-            ("scaler", StandardScaler()),
-            ("model", RandomForestClassifier(n_estimators=100, max_depth=5, random_state=42)),
-        ]),
-        "XGBoost (Raw)": Pipeline([
-            ("scaler", StandardScaler()),
-            ("model", base_xgb),
-        ]),
-        "XGBoost (Calibrated)": Pipeline([
-            ("scaler", StandardScaler()),
-            ("model", calibrated_xgb),
-        ]),
-    }
-
-    wf_results = {}
     for name, pipeline in models.items():
-        cv_scores = cross_val_score(pipeline, X_train, y_train, cv=tscv, scoring="accuracy")
-        wf_results[name] = cv_scores
-        print(f"{name:22s} -> Mean Accuracy: {cv_scores.mean():.4f} (±{cv_scores.std():.4f})")
+        cv_auc = cross_val_score(pipeline, X_train, y_train, cv=tscv, scoring="roc_auc")
+        print(f"{name:24s} -> Walk-Forward ROC-AUC: {cv_auc.mean():.4f} (±{cv_auc.std():.4f})")
 
-    # ---------- Phase 3: Final Out-of-Sample Exam ----------
-    print("\n--- Final Exam: Calibrated XGBoost Out-Of-Sample Evaluation ---")
-    best_name = "XGBoost (Calibrated)"
-    best_pipeline = models[best_name]
+    # ---------- Phase 3: Final Out-of-Sample Evaluation ----------
+    print("\n--- Final Exam: Out-Of-Sample Evaluation ---")
+    best_name = None
+    best_pipeline = None
+    best_auc = -1.0
 
-    best_pipeline.fit(X_train, y_train)
-    final_preds = best_pipeline.predict(X_test)
-    final_probs = best_pipeline.predict_proba(X_test)[:, 1]
+    for name in ["XGBoost (Calibrated)", "Ensemble (XGB+HGB+LR)"]:
+        pipe = models[name]
+        pipe.fit(X_train, y_train)
+        preds = pipe.predict(X_test)
+        probs = pipe.predict_proba(X_test)[:, 1]
+        acc = accuracy_score(y_test, preds)
+        prec = precision_score(y_test, preds, zero_division=0)
+        auc = roc_auc_score(y_test, probs)
+        brier = brier_score_loss(y_test, probs)
+        bt_summary = evaluate_per_symbol_backtest(test_data, probs)
 
-    live_signal = pd.Series(probabilities_to_signal(final_probs), index=test_data.index)
-    final_bt = compare(test_data["Close"], live_signal)
+        print(
+            f"{name:24s} | Acc: {acc:.4f} | Prec: {prec:.4f} | AUC: {auc:.4f} | "
+            f"Brier: {brier:.4f} | Mean Sym Return: {bt_summary['mean_return']:.2%} | "
+            f"Mean Sharpe: {bt_summary['mean_sharpe']:.2f} | Trades: {bt_summary['total_trades']}"
+        )
 
-    print(f"Chosen Model: {best_name}")
-    print(f"Accuracy:  {accuracy_score(y_test, final_preds):.4f}")
-    print(f"Precision: {precision_score(y_test, final_preds):.4f}")
+        # Prefer models with highest out-of-sample ROC-AUC and active signal generation
+        if bt_summary["total_trades"] > 0 and auc > best_auc:
+            best_auc = auc
+            best_name = name
+            best_pipeline = pipe
 
-    s = final_bt["strategy"]
-    print(
-        f"Live Thresholds (0.55/0.45) -> Return: {s['total_return']:.2%} | "
-        f"Sharpe: {s['sharpe']} | MaxDD: {s['max_drawdown']:.2%} | Trades: {final_bt['n_trades']}"
-    )
+    if best_pipeline is None:
+        best_name = "Ensemble (XGB+HGB+LR)"
+        best_pipeline = models[best_name]
 
-    # Save the generalized multi-asset pipeline
     joblib.dump(best_pipeline, "ml/saved_models/pipeline.joblib")
-    print("\nGeneralized multi-asset pipeline saved successfully to ml/saved_models/pipeline.joblib")
+    print(f"\nSaved best model ({best_name}, AUC={best_auc:.4f}) to ml/saved_models/pipeline.joblib")

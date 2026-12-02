@@ -11,14 +11,22 @@ logger = logging.getLogger(__name__)
 pipeline = joblib.load("ml/saved_models/pipeline.joblib")
 
 
-def calculate_kelly_size(confidence: float, max_alloc: float = 8.0) -> float:
-    """Computes a risk-managed Fractional Kelly allocation percentage based on statistical edge."""
+def calculate_kelly_size(
+    confidence: float,
+    max_alloc: float = 8.0,
+    volatility: float | None = None,
+) -> float:
+    """Computes a risk-managed, volatility-adjusted Fractional Kelly allocation percentage."""
     edge = abs(confidence - 0.50)
     if edge < 0.05:  # Inside neutral band (45% - 55%)
         return 0.0
     # Half-Kelly buffer: 55% -> 2.0%, 60% -> 4.0%, capped at 8%
-    size = round(min(max_alloc, (edge * 4.0) * 10.0), 1)
-    return size
+    raw_size = min(max_alloc, (edge * 4.0) * 10.0)
+    if volatility is not None and volatility > 0:
+        # Scale down allocation in high-volatility regimes (baseline 1.5% daily vol)
+        vol_scalar = max(0.4, min(1.0, 0.015 / volatility))
+        raw_size *= vol_scalar
+    return round(raw_size, 1)
 
 
 # Function for predicting direction of stocks with explainable drivers and candle history
@@ -40,7 +48,12 @@ def predict_direction(ticker: str) -> dict:
         direction = "Neutral"
         action = "Hold / No Trade"
 
-    kelly_pct = calculate_kelly_size(up_probability)
+    latest_vol = (
+        float(features_df["Volatility"].iloc[0])
+        if "Volatility" in features_df.columns
+        else None
+    )
+    kelly_pct = calculate_kelly_size(up_probability, volatility=latest_vol)
     latest_close = ctx.get("latest_close", 0.0)
 
     # 3. Log prediction into persistent SQLite prediction ledger
