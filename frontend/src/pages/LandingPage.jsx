@@ -327,10 +327,10 @@ print(f"Optimal Allocation: {sizer.compute():.2%}")`}</code>
               </span>
             </div>
             <h3 className="text-lg font-semibold text-white mb-2 tracking-tight">
-              Walk-Forward ML Ensemble
+              Chronological ML Ensemble
             </h3>
             <p className="text-xs text-neutral-400 leading-relaxed">
-              XGBoost &amp; LightGBM gradient boosted trees trained strictly on historical expanding windows. Zero lookahead bias, purged overlap bars, and live SHAP feature drivers.
+              XGBoost, HistGradientBoosting &amp; LogisticRegression soft-voting ensemble trained chronologically across 22 scale-invariant features. Zero lookahead bias with volatility-adjusted Kelly sizing.
             </p>
           </div>
 

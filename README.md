@@ -32,7 +32,7 @@
 
 **QuantLens** is an institutional-grade, multi-asset quantitative trading intelligence, portfolio risk, and valuation platform. It bridges the divide between theoretical statistical modeling and live market execution across four interconnected pillars:
 
-1. **Directional Stock Forecasting Engine:** Uses a walk-forward calibrated XGBoost ensemble (`Platt Scaling`) validated on out-of-sample regimes to identify statistically sound directional edges while deducting realistic transaction costs. Features natural company name resolution (e.g. `Google` $\rightarrow$ `GOOGL`, `Reliance` $\rightarrow$ `RELIANCE.NS`).
+1. **Directional Stock Forecasting Engine:** Uses a chronological multi-asset soft-voting ensemble (**XGBoost + HistGradientBoosting + LogisticRegression**) trained on **22 scale-invariant technical & price-action features** (`ATR_pct`, `Close_Location`, `Gap_pct`, `Return_5d/20d`, `Volume_MA_Ratio`, `Stochastic_K`, `MACD/Close`, `RSI`, `BB_width`) with **volatility-adjusted Fractional Kelly sizing** and natural company name resolution (e.g. `Google` $\rightarrow$ `GOOGL`, `Reliance` $\rightarrow$ `RELIANCE.NS`).
 2. **Modern Portfolio Risk & Correlation Matrix:** Dynamically computes cross-asset Pearson correlation heatmaps ($R_{ij}$), annualized volatilities, portfolio volatility ($\sigma_p = \sqrt{w^T \Sigma w}$), and Risk-Parity inverse-volatility capital allocations ($w_i \propto 1/\sigma_i$).
 3. **Precious Metals & Macro Commodities Radar:** Ingests live COMEX futures spot prices for Gold (`GC=F`), Silver (`SI=F`), Platinum (`PL=F`), WTI Crude Oil (`CL=F`), High-Grade Copper (`HG=F`), and Natural Gas (`NG=F`), paired with live USD/INR conversions and an institutional **Gold-to-Silver Arbitrage Ratio Gauge**.
 4. **Algorithmic IPO Listing & Long-Term Valuation Suite:** Computes expected listing gains based on Grey Market Premium (GMP) elasticity, QIB/HNI subscription demand quotients, relative P/E multiples, retail allotment odds, and 1-year, 3-year, and 5-year compound growth projections.
@@ -47,9 +47,9 @@ Most retail financial platforms and "algorithmic trading bots" fail in real capi
 
 | Common Industry Failure Point | What Happens in the Real World | How QuantLens Solves It |
 | :--- | :--- | :--- |
-| **Look-Ahead Bias & Data Leakage** | Preprocessing (e.g., standard scalers) fitted on entire datasets leaks future mean/variance into historical training sets. | Uses strict `scikit-learn` Pipelines where feature scaling is isolated strictly within cross-validation folds. |
+| **Look-Ahead Bias & Panel Mixing** | Preprocessing fitted on full datasets or symbol-concatenated panel splits leaks future regime statistics across assets. | Uses strict `scikit-learn` Pipelines with **chronological date-sorted multi-asset splitting** (`Date`, `Symbol`) and per-symbol out-of-sample evaluation. |
 | **Ignoring Transaction Friction** | Models show 80%+ win rates on paper, but bleed capital in production due to broker commissions, STT, exchange fees, and bid-ask slippage. | Evaluated with a strict **0.1% transaction cost deduction per trade** on out-of-sample final exam test data. |
-| **Uncalibrated Margin Overconfidence** | Raw XGBoost or neural networks produce uncalibrated margin scores, misinterpreting market noise as high conviction and overtrading. | Applies **Probability Calibration (`CalibratedClassifierCV`)** via Platt scaling, reducing trades from 114 to 9 ultra-high-conviction positions. |
+| **Uncalibrated Single-Model Overconfidence** | Raw single-tree models overfit short-term noise or compress probabilities into dead bands when Platt-squashed on noisy 1D returns. | Uses a regularized **Balanced Soft-Voting Ensemble (`XGBoost + HistGradientBoosting + LogisticRegression`)** with `0.55/0.45` conviction bands and **volatility-adjusted Fractional Kelly sizing**. |
 | **Concentration Risk & Blind Allocation** | Traders size positions arbitrarily without understanding cross-asset covariance or correlated portfolio drawdowns. | Computes 90-day Pearson correlation matrix and **Risk Parity** allocation weights inversely proportional to volatility. |
 | **Black-Box Performance Hype** | Platforms hide losing predictions or manipulate records after the fact. | Operates an immutable SQLite **Verified Prediction Ledger** with an automated reconciliation engine testing forecasts against actual market closes. |
 | **Bullion Pricing Opacity** | Domestic bullion prices in India trade at statutory premiums over international spot due to customs and GST that retail calculators omit. | Computes accurate landed domestic prices incorporating basic customs duty + AIDC cess (6% post-July 2024 budget rate), and 3% GST for 24K, 22K, and 18K purity. |
@@ -71,9 +71,9 @@ flowchart TD
 
     subgraph Feature & ML Pipeline
         DB --> E[Centralized Feature Engine ml/features.py]
-        E --> F[14 Scale-Invariant Features: MACD/Close, ATR, BB_Width]
-        F --> G[scikit-learn Leak-Free Pipeline]
-        G --> H[CalibratedClassifierCV Platt Scaling]
+        E --> F[22 Scale-Invariant Features: ATR_pct, Close_Location, MACD/Close]
+        F --> G[Chronological Panel Split & StandardScaler Pipeline]
+        G --> H[Balanced Soft-Voting Ensemble: XGB + HGB + LR]
         H --> I[Saved Artifact ml/saved_models/pipeline.joblib]
     end
 
@@ -144,15 +144,14 @@ flowchart TD
 
 ---
 
-## 📊 Empirical Backtest Audit & Results
+## 📊 Empirical Out-Of-Sample Audit & Results
 
-QuantLens was audited against 290 out-of-sample trading days with **0.1% fees deducted per trade**:
+QuantLens was audited chronologically across **8,727 multi-asset panel samples** (`AAPL`, `MSFT`, `NVDA`, `JPM`, `XOM`, `RELIANCE.NS` — Train: `2020-03-11 → 2024-10-30`, Out-of-Sample Test: `2024-10-30 → 2025-12-30`, `1,744` rows) with **0.1% transaction costs deducted per trade** and per-symbol return evaluation:
 
-| Strategy / Model | Total Return | Sharpe Ratio | Max Drawdown | Trades Executed | Behavior |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Buy & Hold Benchmark** | +19.35% | 0.65 | -33.36% | 1 | Full exposure through major drawdowns |
-| **Uncalibrated XGBoost (Raw)** | -8.12% | -0.15 | -38.40% | 114 | Severely overtraded; bled capital through transaction fees |
-| **QuantLens (Calibrated XGBoost)** | **+33.47%** 🏆 | **0.99** | **-26.72%** | **9** | **Disciplined capital preservation; traded only on statistical edge** |
+| Model / Strategy | Accuracy | Precision | ROC-AUC | Brier Score | Mean Per-Symbol Return | Mean Sharpe | Trades |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **XGBoost (Calibrated Sigmoid)** | 53.50% | 53.50% | 0.5063 | 0.2488 | 0.00% | 0.00 | 0 |
+| **QuantLens Ensemble (`XGB + HGB + LR`)** | **55.39%** 🏆 | **56.62%** | **0.5489** | **0.2477** | **+7.09%** | **0.16** | **384** |
 
 ---
 
@@ -187,11 +186,11 @@ QuantLens/
 │       ├── commodity_service.py     # Landed Indian tariffs & macro ratios
 │       └── ipo_service.py           # GMP elasticity, lot simulator & 1Y-5Y projections
 ├── ml/                              # Machine Learning Engine
-│   ├── features.py                  # 14 normalized scale-invariant features
-│   ├── train.py                     # Multi-asset panel walk-forward training & calibration
-│   ├── backtest.py                  # Transaction-cost-adjusted final exam evaluator
+│   ├── features.py                  # 22 normalized scale-invariant features
+│   ├── train.py                     # Chronological multi-asset training & ensemble selection
+│   ├── backtest.py                  # Transaction-cost-adjusted per-symbol evaluator
 │   └── saved_models/
-│       └── pipeline.joblib          # Trained CalibratedClassifierCV artifact
+│       └── pipeline.joblib          # Trained Ensemble (XGB + HGB + LR) artifact
 ├── frontend/                        # React 18 Vercel-Style UI (Vite + Tailwind CSS)
 │   ├── public/
 │   │   ├── quantlens_logo.svg       # Tightly-cropped transparent brand emblem

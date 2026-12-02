@@ -6,7 +6,7 @@ const FAQ_ITEMS = [
     category: 'Machine Learning',
     question: 'How does the QuantLens stock directional forecasting engine work?',
     answer:
-      'QuantLens utilizes a multi-asset panel XGBoost classifier trained across 8,700+ diverse market regime samples (tech, financials, energy, emerging markets). Crucially, predictions are calibrated using Platt Scaling (CalibratedClassifierCV). Instead of trading every small fluctuation, the system filters out market noise and executes signals only when calibrated probability exceeds statistical conviction thresholds (≥55% Up or ≤45% Down).',
+      'QuantLens utilizes a chronological multi-asset soft-voting ensemble (XGBoost + HistGradientBoosting + LogisticRegression) trained across 8,700+ diverse market regime samples on 22 scale-invariant technical and price-action features (ATR_pct, Close_Location, Gap_pct, Return_5d/20d, Volume_MA_Ratio, Stochastic_K, MACD/Close, RSI, BB_width). Instead of trading every small fluctuation, the system filters out market noise and executes signals only when probability exceeds statistical conviction thresholds (≥55% Up or ≤45% Down), paired with volatility-adjusted Fractional Kelly sizing.',
     actionText: 'Explore Stock Terminal',
     actionTarget: 'terminal',
   },

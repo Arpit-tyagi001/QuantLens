@@ -217,14 +217,14 @@ export default function TerminalPage({ pendingTicker, onConsumePendingTicker }) 
           <div className="flex items-center gap-2 mb-1">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
             <span className="text-xs font-mono uppercase tracking-widest text-emerald-400">
-              Calibrated Machine Learning Terminal
+              22-Feature Multi-Asset Ensemble Terminal
             </span>
           </div>
           <h2 className="text-2xl font-bold text-zinc-100">
             Real-Time Directional Inference
           </h2>
           <p className="text-xs text-zinc-400 mt-1 max-w-xl">
-            Infers next-day close direction using a generalized multi-asset XGBoost pipeline with Platt probability calibration. Filters noise and suggests Fractional Kelly sizing.
+            Infers next-day close direction using a chronological XGBoost + HistGradientBoosting + LogisticRegression ensemble across 22 scale-invariant features with volatility-adjusted Fractional Kelly sizing.
           </p>
         </div>
 

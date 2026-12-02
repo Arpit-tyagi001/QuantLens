@@ -182,7 +182,7 @@ export default function App() {
               <div className="text-xs font-mono text-neutral-500 uppercase tracking-wider">Models</div>
               <ul className="space-y-2 text-xs font-medium text-neutral-400">
                 <li className="hover:text-white cursor-pointer" onClick={() => handleNavigate('architecture')}>
-                  XGBoost + LightGBM
+                  XGBoost + HGB + LR
                 </li>
                 <li className="hover:text-white cursor-pointer" onClick={() => handleNavigate('architecture')}>
                   Risk-Parity Matrix

@@ -23,27 +23,27 @@ export default function ArchitecturePage() {
         {/* Phase 1: Multi-Asset Panel Dataset */}
         <div className="space-y-3 pt-2 border-t border-white/[0.04]">
           <h4 className="text-xs font-mono text-zinc-300 uppercase tracking-widest">
-            1. Multi-Asset Panel Training (8,700+ Regime Samples)
+            1. Chronological Multi-Asset Panel Training (8,727 Regime Samples)
           </h4>
           <p className="text-xs text-zinc-400 leading-relaxed">
-            Rather than overfitting to single-stock idiosyncrasies, the model is trained across a diversified institutional panel representing tech, financials, energy, and emerging markets (<code className="text-zinc-300">NVDA, AAPL, MSFT, JPM, XOM, RELIANCE.NS</code>):
+            Sorted strictly chronologically by <code className="text-zinc-300">Date</code> across a diversified institutional panel (<code className="text-zinc-300">NVDA, AAPL, MSFT, JPM, XOM, RELIANCE.NS</code>) to prevent cross-symbol or look-ahead leakage:
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-center font-mono text-xs">
             <div className="p-2.5 rounded-xl bg-black/30 border border-white/5">
-              <span className="text-zinc-500 block text-[10px]">Logistic Reg.</span>
-              <span className="text-zinc-300 font-bold">53.52%</span>
+              <span className="text-zinc-500 block text-[10px]">Features</span>
+              <span className="text-zinc-300 font-bold">22 Scale-Invariant</span>
             </div>
             <div className="p-2.5 rounded-xl bg-black/30 border border-white/5">
-              <span className="text-zinc-500 block text-[10px]">Random Forest</span>
-              <span className="text-zinc-300 font-bold">52.97%</span>
+              <span className="text-zinc-500 block text-[10px]">XGB (Sigmoid) AUC</span>
+              <span className="text-zinc-300 font-bold">0.5063</span>
             </div>
             <div className="p-2.5 rounded-xl bg-black/30 border border-white/5">
-              <span className="text-zinc-500 block text-[10px]">XGBoost (Raw)</span>
-              <span className="text-zinc-300 font-bold">52.24%</span>
+              <span className="text-zinc-500 block text-[10px]">OOS Precision</span>
+              <span className="text-zinc-300 font-bold">56.62%</span>
             </div>
             <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
-              <span className="text-emerald-400 block text-[10px]">Calibrated XGB</span>
-              <span className="text-emerald-300 font-bold">52.90% (±0.5%) 🏆</span>
+              <span className="text-emerald-400 block text-[10px]">XGB+HGB+LR Ensemble</span>
+              <span className="text-emerald-300 font-bold">55.39% Acc 🏆</span>
             </div>
           </div>
         </div>
@@ -51,23 +51,23 @@ export default function ArchitecturePage() {
         {/* Phase 2: Live Out-Of-Sample Validation */}
         <div className="space-y-3 pt-2 border-t border-white/[0.04]">
           <h4 className="text-xs font-mono text-zinc-300 uppercase tracking-widest">
-            2. Calibrated Out-Of-Sample Performance (0.1% Friction per Trade)
+            2. Out-Of-Sample Per-Symbol Performance (0.1% Friction per Trade)
           </h4>
           <p className="text-xs text-zinc-400 leading-relaxed">
-            By applying Platt probability calibration (<code className="text-zinc-300">CalibratedClassifierCV</code>), the pipeline filters noise and issues execution signals strictly when probability exceeds statistical thresholds (≥0.55 / ≤0.45):
+            Our balanced soft-voting ensemble (<code className="text-zinc-300">XGBoost + HistGradientBoosting + LogisticRegression</code>) filters market noise and issues execution signals only when conviction exceeds statistical thresholds (≥0.55 / ≤0.45):
           </p>
           <div className="space-y-2.5">
             <div className="flex justify-between items-center p-3 rounded-xl bg-black/20 border border-white/[0.03] text-sm font-mono">
-              <span className="text-zinc-400">Out-of-Sample Final Exam Return</span>
-              <span className="text-emerald-400 font-medium">+40.14% (Multi-Asset Test Set)</span>
+              <span className="text-zinc-400">Out-of-Sample ROC-AUC &amp; Brier</span>
+              <span className="text-emerald-400 font-medium">0.5489 AUC &bull; 0.2477 Brier (1,744 Test Rows)</span>
             </div>
             <div className="flex justify-between items-center p-3 rounded-xl bg-black/20 border border-white/[0.03] text-sm font-mono">
-              <span className="text-zinc-400">Peak Regime Drawdown Protection</span>
-              <span className="text-emerald-400 font-medium">-4.44% (vs -33.36% Buy &amp; Hold)</span>
+              <span className="text-zinc-400">Per-Symbol Backtest Return (0.1% Fee)</span>
+              <span className="text-emerald-400 font-medium">+7.09% Mean Return (384 Selective Trades)</span>
             </div>
             <div className="flex justify-between items-center p-3 rounded-xl bg-black/20 border border-white/[0.03] text-sm font-mono">
               <span className="text-zinc-400">Risk Sizing Protocol</span>
-              <span className="text-cyan-400 font-medium">Fractional Kelly (Half-Kelly, Max 8% Allocation)</span>
+              <span className="text-cyan-400 font-medium">Volatility-Adjusted Half-Kelly (Max 8% Cap)</span>
             </div>
           </div>
         </div>
@@ -128,7 +128,7 @@ export default function ArchitecturePage() {
               <strong className="text-zinc-200">Natural Ticker Resolution:</strong> Hybrid mapping resolving plain-English names (<code className="text-zinc-300">Google</code>, <code className="text-zinc-300">Reliance</code>) and live global symbols with sub-millisecond cached autocomplete.
             </li>
             <li>
-              <strong className="text-zinc-200">Scale-Invariant Indicators:</strong> 14 normalized technical indicators (e.g. <code className="text-zinc-300">MACD / Close</code>, <code className="text-zinc-300">BB_width</code>) enabling seamless cross-asset inference regardless of whether an asset is $20 or ₹3,000.
+              <strong className="text-zinc-200">Scale-Invariant Indicators:</strong> 22 normalized technical &amp; price-action indicators (including <code className="text-zinc-300">ATR_pct</code>, <code className="text-zinc-300">Close_Location</code>, <code className="text-zinc-300">Gap_pct</code>, <code className="text-zinc-300">Return_5d/20d</code>, <code className="text-zinc-300">Volume_MA_Ratio</code>, and <code className="text-zinc-300">MACD / Close</code>) enabling seamless cross-asset inference regardless of whether an asset is $20 or ₹3,000.
             </li>
             <li>
               <strong className="text-zinc-200">Incremental SQLite Storage:</strong> Local persistence of daily OHLCV bars (<code className="text-zinc-300">data/quantlens.db</code>) with delta-only syncing, cutting inference latency from 2,000ms down to sub-50ms.
