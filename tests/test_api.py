@@ -171,4 +171,17 @@ def test_prediction_ledger_reconcile_endpoint():
     assert "reconciled_count" in data
 
 
+def test_health_readiness_and_security_headers():
+    resp = client.get("/health")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "healthy"
+    assert data["checks"]["model"] == "ok"
+    assert data["checks"]["database"] == "ok"
+    assert "x-request-id" in resp.headers
+    assert "x-process-time" in resp.headers
+    assert resp.headers.get("x-content-type-options") == "nosniff"
+    assert resp.headers.get("x-frame-options") == "DENY"
+
+
 

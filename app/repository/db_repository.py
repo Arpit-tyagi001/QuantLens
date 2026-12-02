@@ -6,14 +6,19 @@ from typing import Dict, Any, List, Optional
 import pandas as pd
 import yfinance as yf
 
-DB_PATH = os.path.join("data", "quantlens.db")
+DB_PATH = os.getenv("QUANTLENS_DB_PATH", os.path.join("data", "quantlens.db"))
 _db_lock = threading.Lock()
 
 
 def get_db_connection() -> sqlite3.Connection:
-    os.makedirs("data", exist_ok=True)
-    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    db_dir = os.path.dirname(DB_PATH)
+    if db_dir:
+        os.makedirs(db_dir, exist_ok=True)
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=10.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA synchronous=NORMAL;")
+    conn.execute("PRAGMA busy_timeout=5000;")
     return conn
 
 
