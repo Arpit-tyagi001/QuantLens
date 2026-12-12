@@ -4,22 +4,18 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"
 ).replace(/\/+$/, "");
 
-/**
- * Sends a list of tickers to the FastAPI batch prediction endpoint.
- * @param {string[]} tickers - Array of stock ticker strings (e.g., ["AAPL", "MSFT"])
- * @returns {Promise<Array>} - Array of prediction result objects
- */
-export async function fetchBatchPredictions(tickers) {
-  const response = await fetch(`${API_BASE_URL}/predict/batch`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ tickers }),
-  });
+async function requestJson(path, options = {}, fallbackPrefix = "API error") {
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, options);
+  } catch (err) {
+    throw new Error(
+      `Cannot reach QuantLens API at ${API_BASE_URL}. Start the backend with: uvicorn app.main:app --reload --port 8000`
+    );
+  }
 
   if (!response.ok) {
-    let message = `API error: ${response.status}`;
+    let message = `${fallbackPrefix}: ${response.status}`;
     try {
       const errBody = await response.json();
       if (typeof errBody?.detail === "string") {
@@ -33,7 +29,24 @@ export async function fetchBatchPredictions(tickers) {
     throw new Error(message);
   }
 
-  const data = await response.json();
+  return await response.json();
+}
+
+/**
+ * Sends a list of tickers to the FastAPI batch prediction endpoint.
+ * @param {string[]} tickers - Array of stock ticker strings (e.g., ["AAPL", "MSFT"])
+ * @returns {Promise<Array>} - Array of prediction result objects
+ */
+export async function fetchBatchPredictions(tickers) {
+  const data = await requestJson(
+    "/predict/batch",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tickers }),
+    },
+    "API error"
+  );
   return Array.isArray(data?.batch_results) ? data.batch_results : [];
 }
 
@@ -41,79 +54,51 @@ export async function fetchBatchPredictions(tickers) {
  * Fetches real-time Gold, Silver, Platinum, Oil, Copper, and USD/INR commodity prices.
  */
 export async function fetchLiveCommodities() {
-  const response = await fetch(`${API_BASE_URL}/commodities/live`);
-  if (!response.ok) {
-    throw new Error(`Commodities API error: ${response.status}`);
-  }
-  return await response.json();
+  return await requestJson("/commodities/live", {}, "Commodities API error");
 }
 
 /**
  * Converts custom bullion weights (grams, tola, oz) with duty + GST breakdown.
  */
 export async function convertBullion(conversionData) {
-  const response = await fetch(`${API_BASE_URL}/commodities/convert`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
+  return await requestJson(
+    "/commodities/convert",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(conversionData),
     },
-    body: JSON.stringify(conversionData),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Bullion Conversion API error: ${response.status}`);
-  }
-  return await response.json();
+    "Bullion Conversion API error"
+  );
 }
 
 /**
  * Fetches pre-configured landmark and active IPO presets.
  */
 export async function fetchIPOPresets() {
-  const response = await fetch(`${API_BASE_URL}/ipo/presets`);
-  if (!response.ok) {
-    throw new Error(`IPO Presets API error: ${response.status}`);
-  }
-  return await response.json();
+  return await requestJson("/ipo/presets", {}, "IPO Presets API error");
 }
 
 /**
  * Computes expected listing gain and 1Y, 3Y, 5Y price projections.
  */
 export async function predictIPOGain(ipoData) {
-  const response = await fetch(`${API_BASE_URL}/ipo/predict`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
+  return await requestJson(
+    "/ipo/predict",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(ipoData),
     },
-    body: JSON.stringify(ipoData),
-  });
-
-  if (!response.ok) {
-    let message = `IPO Prediction API error: ${response.status}`;
-    try {
-      const errBody = await response.json();
-      if (typeof errBody?.detail === "string") {
-        message = errBody.detail;
-      }
-    } catch {
-      // Ignore
-    }
-    throw new Error(message);
-  }
-
-  return await response.json();
+    "IPO Prediction API error"
+  );
 }
 
 /**
  * Fetches verified prediction track record and rolling win rate.
  */
 export async function fetchPredictionLedger() {
-  const response = await fetch(`${API_BASE_URL}/predict/ledger`);
-  if (!response.ok) {
-    throw new Error(`Ledger API error: ${response.status}`);
-  }
-  return await response.json();
+  return await requestJson("/predict/ledger", {}, "Ledger API error");
 }
 
 /**
@@ -124,9 +109,7 @@ export async function fetchPredictionLedger() {
 export async function searchSuggestions(query = "") {
   try {
     const encoded = encodeURIComponent((query || "").trim());
-    const response = await fetch(`${API_BASE_URL}/predict/search?q=${encoded}&limit=8`);
-    if (!response.ok) return [];
-    const data = await response.json();
+    const data = await requestJson(`/predict/search?q=${encoded}&limit=8`);
     return Array.isArray(data?.suggestions) ? data.suggestions : [];
   } catch {
     return [];
@@ -139,20 +122,15 @@ export async function searchSuggestions(query = "") {
  * @returns {Promise<Object>}
  */
 export async function fetchPortfolioRisk(tickers) {
-  const response = await fetch(`${API_BASE_URL}/portfolio/risk`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ tickers }),
-  });
-  if (!response.ok) {
-    let message = `Portfolio API error: ${response.status}`;
-    try {
-      const err = await response.json();
-      if (err?.detail) message = err.detail;
-    } catch {}
-    throw new Error(message);
-  }
-  return await response.json();
+  return await requestJson(
+    "/portfolio/risk",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tickers }),
+    },
+    "Portfolio API error"
+  );
 }
 
 /**
@@ -160,12 +138,9 @@ export async function fetchPortfolioRisk(tickers) {
  * @returns {Promise<Object>}
  */
 export async function reconcilePredictionLedger() {
-  const response = await fetch(`${API_BASE_URL}/predict/ledger/reconcile`, {
-    method: "POST",
-  });
-  if (!response.ok) {
-    throw new Error(`Reconcile API error: ${response.status}`);
-  }
-  return await response.json();
+  return await requestJson(
+    "/predict/ledger/reconcile",
+    { method: "POST" },
+    "Reconcile API error"
+  );
 }
-
